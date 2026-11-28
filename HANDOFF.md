@@ -1,14 +1,16 @@
 # setupClaude: handoff
 
-Updated 2026-11-19.
+Updated 2026-11-28.
 
 ## What it is
-The source of the Mithtech Claude kit. Releases go to `Mithtech-Bengaluru/mithtech-claude-kit`, which every Mac clones to `~/mithtech-claude-kit`.
+The source of the Mithtech Claude kit, on Forgejo: `https://git.po5.in/mithtech/mithtech-claude-kit` (since 2026-11-28; GitHub kept as remote `github`). The public release channel stays `github.com/Mithtech-Bengaluru/mithtech-claude-kit`, which every install clones to `~/mithtech-claude-kit` and updates from by release tag.
 
 ## State
 - Default branch `main`. Work on `wip`. Ship with `git ship`.
 - Gate: `.claude/gate` (kit tests, `rules.mjs --check`, `skills.mjs docs --check`).
-- Latest release: v1.6.1 (#24, #25). Release notes: `CHANGELOG.md`.
+- Latest release: v1.6.2 (#26). Release notes: `CHANGELOG.md`.
+- Release: ship to main, then push an annotated `v*` tag to Forgejo (admins only). `.forgejo/workflows/github-sync.yml` (every 15 min and on push) copies main and new tags to GitHub and brings installs' inbox entries (`contribute.mjs` pushes them to GitHub main) back to Forgejo. Fast-forward or one merge commit; never a force-push. Needs the Forgejo Actions secret `GH_SYNC_TOKEN` (GitHub fine-grained token of an admin, this repo only, Contents read/write).
+- Do not push to GitHub main by hand; let the sync job carry changes.
 
 ## Open work
 - Doctor prints an empty scalar version line. Fix the version probe.

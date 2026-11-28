@@ -1,0 +1,56 @@
+# Keeps the public release channel (github.com/Mithtech-Bengaluru/mithtech-claude-kit) in step with
+# this repo, the source on Forgejo. Installs update from GitHub release tags and push lesson entries
+# (kit/scripts/contribute.mjs) straight to GitHub main, so main syncs both ways:
+#   - GitHub behind  -> fast-forward GitHub main
+#   - Forgejo behind -> fast-forward Forgejo main (inbox entries)
+#   - both moved     -> one merge commit, pushed to both
+# Release tags (v*) go only from Forgejo to GitHub, and an existing GitHub tag is never moved.
+# Never force-pushes. Secret GH_SYNC_TOKEN: a GitHub fine-grained token of a repo admin, limited to
+# this repo, Contents read and write (admins bypass the GitHub rulesets on main and v* tags).
+name: github-sync
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: docker
+    steps:
+      - name: Sync main and release tags with GitHub
+        shell: bash
+        env:
+          GH_SYNC_TOKEN: ${{ secrets.GH_SYNC_TOKEN }}
+          FJ_TOKEN: ${{ github.token }}
+          FJ_REPO: ${{ github.server_url }}/${{ github.repository }}.git
+        run: |
+          set -euo pipefail
+          [ -n "${GH_SYNC_TOKEN:-}" ] || { echo "secret GH_SYNC_TOKEN is not set"; exit 1; }
+          git config --global user.name "kit github-sync"
+          git config --global user.email "kit-sync@noreply.git.po5.in"
+          git config --global init.defaultBranch main
+          FJ="${FJ_REPO/https:\/\//https://sync:${FJ_TOKEN}@}"
+          GH="https://sync:${GH_SYNC_TOKEN}@github.com/Mithtech-Bengaluru/mithtech-claude-kit.git"
+          git init -q work && cd work
+          git fetch -q "$FJ" +refs/heads/main:refs/remotes/fj/main '+refs/tags/v*:refs/tags/v*'
+          git fetch -q --no-tags "$GH" +refs/heads/main:refs/remotes/gh/main
+          if [ "$(git rev-parse fj/main)" = "$(git rev-parse gh/main)" ]; then
+            echo "main: in sync"
+          elif git merge-base --is-ancestor gh/main fj/main; then
+            git push -q "$GH" refs/remotes/fj/main:refs/heads/main && echo "main: GitHub fast-forwarded"
+          elif git merge-base --is-ancestor fj/main gh/main; then
+            git push -q "$FJ" refs/remotes/gh/main:refs/heads/main && echo "main: Forgejo fast-forwarded (inbox entries)"
+          else
+            git checkout -q -B main fj/main
+            git merge -q --no-edit -m "Merge GitHub main (inbox entries) into main" gh/main
+            git push -q "$FJ" main:refs/heads/main
+            git push -q "$GH" main:refs/heads/main
+            echo "main: merged GitHub into Forgejo and pushed both"
+          fi
+          have=$(git ls-remote --tags "$GH" 'refs/tags/v*' | awk '{print $2}' | grep -v '\^{}$' || true)
+          for t in $(git tag -l 'v*'); do
+            grep -qx "refs/tags/$t" <<<"$have" || { git push -q "$GH" "refs/tags/$t"; echo "tag $t: pushed to GitHub"; }
+          done
