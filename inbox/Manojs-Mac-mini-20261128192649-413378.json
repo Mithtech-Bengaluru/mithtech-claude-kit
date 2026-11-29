@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "rust",
+  "cause": "kit-gap",
+  "lesson": "A worker's owned-file list comes from the brief's owns block, so a grant written only in the units table never reaches the guard hook and the worker is blocked.",
+  "fix": "Write every grant in both the brief owns block and the units table, and make coordinator brief edits on the work branch before merging it into the unit branch.",
+  "project": "Nexus",
+  "machine": "Manojs-Mac-mini",
+  "created": "2026-11-28T19:26:49.414Z"
+}
