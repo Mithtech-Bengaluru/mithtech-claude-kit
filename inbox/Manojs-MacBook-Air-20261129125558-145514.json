@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "other",
+  "cause": "stack-gotcha",
+  "lesson": "On a shared machine, timings taken from separate page loads differed two to three times, which led a bisect to blame the wrong merge.",
+  "fix": "Compare costs with switches flipped on one page, repeated and interleaved, and treat build-to-build timings under load as unproven.",
+  "project": "Mithtech-payload",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-11-29T12:55:58.206Z"
+}
