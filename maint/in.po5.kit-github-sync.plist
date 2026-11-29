@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Every 15 min: sync the kit between Forgejo (source) and GitHub (release channel). maint/github-sync.sh.
+     Install on ONE Mac: cp maint/github-sync.sh ~/.local/bin/kit-github-sync; cp this file to
+     ~/Library/LaunchAgents/; launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/in.po5.kit-github-sync.plist -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>in.po5.kit-github-sync</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>-c</string><string>exec "$HOME/.local/bin/kit-github-sync"</string></array>
+  <key>StartInterval</key><integer>900</integer>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>/tmp/kit-github-sync.log</string>
+  <key>StandardErrorPath</key><string>/tmp/kit-github-sync.log</string>
+</dict>
+</plist>

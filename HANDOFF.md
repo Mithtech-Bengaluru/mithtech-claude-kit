@@ -9,7 +9,7 @@ The source of the Mithtech Claude kit, on Forgejo: `https://git.po5.in/mithtech/
 - Default branch `main`. Work on `wip`. Ship with `git ship`.
 - Gate: `.claude/gate` (kit tests, `rules.mjs --check`, `skills.mjs docs --check`).
 - Latest release: v1.6.2 (#26). Release notes: `CHANGELOG.md`.
-- Release: ship to main, then push an annotated `v*` tag to Forgejo (admins only). `.forgejo/workflows/github-sync.yml` (every 15 min and on push) copies main and new tags to GitHub and brings installs' inbox entries (`contribute.mjs` pushes them to GitHub main) back to Forgejo. Fast-forward or one merge commit; never a force-push. Needs the Forgejo Actions secret `GH_SYNC_TOKEN` (GitHub fine-grained token of an admin, this repo only, Contents read/write).
+- Release: ship to main, then push an annotated `v*` tag to Forgejo (admins only). `maint/github-sync.sh` (launchd `in.po5.kit-github-sync` on the Air, every 15 min, Air's own gh and Forgejo logins) copies main and new tags to GitHub and brings installs' inbox entries (`contribute.mjs` pushes them to GitHub main) back to Forgejo. Fast-forward or one merge commit; never a force-push. Not in Forgejo CI: GitHub deploy keys are disabled for the org. Log: `/tmp/kit-github-sync.log`.
 - Do not push to GitHub main by hand; let the sync job carry changes.
 
 ## Open work
