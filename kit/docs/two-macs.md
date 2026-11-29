@@ -42,6 +42,7 @@ node ~/mithtech-claude-kit/kit/install.mjs --doctor
 ```
 
 - `--live-sync` loads the job, sets `CODING_ROOT` and `SHARED_ROOT`, and installs pnpm and gh if they are missing. Turn it off with `--no-live-sync`.
+- It also sets the GitHub credential helper `scripts/gh-credential.mjs`. Git then uses the gh login named like the repo owner, so private repos of every logged-in account sync without `gh auth switch`. For an organisation, name the account: `git config --global kit.<owner in lower case>.githubAccount <login>`.
 - `--shared-root auto` uses `<Syncthing "default" folder>/0000.codesync`. Create that folder once; Syncthing then syncs it to the other Mac.
 - `register --mode off` adds every local repo with a remote as `off`. Switch a repo on when its `main` is clean: `livesync.mjs register --set <path>=live`.
 - In the Claude desktop app, set the Code tab branch prefix to the device prefix (`air` or `mini`).
