@@ -7,6 +7,7 @@ import * as L from '../lib/livesync.mjs';
 import { findGate, prBody, forgejoRepo, forgejoShip } from '../scripts/ship.mjs';
 import { adopt, link } from '../scripts/secrets.mjs';
 import { liveConfig } from '../scripts/livesync.mjs';
+import { pickAccount, parseCred } from '../scripts/gh-credential.mjs';
 
 export async function liveSyncTests(t, tmp, baseEnv) {
   const T = path.join(tmp, 'live');
@@ -210,6 +211,15 @@ export async function liveSyncTests(t, tmp, baseEnv) {
   t('ship gate: pnpm when the repo uses it', findGate(gr, null)?.cmd === 'pnpm run -s gate');
   fs.writeFileSync(path.join(gr, '.claude', 'gate'), '# gate\nmake check\n');
   t('ship gate: .claude/gate wins, then --gate', findGate(gr, null)?.cmd === 'make check' && findGate(gr, 'x')?.from === '--gate');
+  {
+    const gh = { accounts: ['mithtech-is', 'suparikoli'], active: 'mithtech-is', mapped: (o) => (o === 'Mithtech-Bengaluru' ? 'suparikoli' : '') };
+    const req = (p, u) => ({ protocol: 'https', host: 'github.com', path: p, ...(u ? { username: u } : {}) });
+    t('gh-credential: owner login, org map, active fallback, URL user, other hosts skipped',
+      pickAccount(req('suparikoli/000-docker.git'), gh) === 'suparikoli' && pickAccount(req('Mithtech-Bengaluru/kit.git'), gh) === 'suparikoli'
+      && pickAccount(req('frappe/erpnext.git'), gh) === 'mithtech-is' && pickAccount(req('suparikoli/x.git', 'mithtech-is'), gh) === 'mithtech-is'
+      && pickAccount(req('a/b', 'stranger'), gh) === null && pickAccount({ protocol: 'https', host: 'git.po5.in', path: 'a/b' }, gh) === null
+      && parseCred('protocol=https\nhost=github.com\npath=a/b=c\n\n').path === 'a/b=c');
+  }
   t('ship: Forgejo repo from https, ssh and scp URLs; GitHub is not Forgejo', forgejoRepo('https://git.po5.in/mithtech/API_endpoint_finder.git')?.repo === 'mithtech/API_endpoint_finder' && forgejoRepo('ssh://git@git.po5.in:2222/mithtech/x.git')?.host === 'git.po5.in' && forgejoRepo('git@git.po5.in:mithtech/x')?.repo === 'mithtech/x' && forgejoRepo('https://github.com/a/b.git') === null);
   {
     const realFetch = globalThis.fetch, calls = [];

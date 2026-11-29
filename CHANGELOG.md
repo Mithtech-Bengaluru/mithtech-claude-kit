@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.6.3
+- Live sync reaches private repos of every GitHub account logged in to gh, not only the active one. New credential helper `kit/scripts/gh-credential.mjs` picks the gh login by repo owner: the URL user, then `git config kit.<owner>.githubAccount` (for an organisation), then the owner's own login, then the active account. `install.mjs --live-sync` sets it for `https://github.com` with `useHttpPath`. Before, every private repo of a non-active account failed with "Repository not found" and went offline.
+
 ## 1.6.2
 - `git ship` works with Forgejo. A non-GitHub `origin` is treated as Forgejo: the PR is opened or updated through its API and squash-merged (it retries while Forgejo is still checking mergeability). The token comes from `git credential fill` for the host, or `FORGEJO_TOKEN`. GitHub repos still use `gh`.
 - Live sync follows the registry remote. When `repos.json` names a new remote for a repo (it moved, for example GitHub to Forgejo at `git.po5.in`), each Mac points `origin` at it on the next sync and keeps the old URL as remote `github` (or `old-origin`). It switches only after a fetch from the new remote works; until then the repo reports offline and pushes nowhere, so no work lands on the old, frozen remote.

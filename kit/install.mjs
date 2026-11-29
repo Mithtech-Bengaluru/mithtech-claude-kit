@@ -207,6 +207,7 @@ function skillSync() {
 const LS_AGENT = 'in.mithtech.livesync', OLD_AGENT = 'in.mithtech.stignore';
 const plistPath = (label) => path.join(HOME, 'Library', 'LaunchAgents', `${label}.plist`);
 const SHIP = path.join(KIT, 'scripts', 'ship.mjs').replace(/\\/g, '/');
+const GH_CRED = path.join(KIT, 'scripts', 'gh-credential.mjs').replace(/\\/g, '/');
 const shipAlias = () => `!node "${SHIP}"`;
 function plistXml() {
   const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -239,6 +240,18 @@ function liveSyncSetup(cfg) {
   if (run('git', ['config', '--global', 'git-town.branch-prefix']).out === `${cfg.devicePrefix}/`) run('git', ['config', '--global', '--unset', 'git-town.branch-prefix']);
   run('git', ['config', '--global', 'alias.ship', shipAlias()]);
   notes.push('git ship alias');
+  // github.com credentials by repo owner (scripts/gh-credential.mjs): live sync reaches every account's private repos
+  if (run('gh', ['--version']).code === 0) {
+    const key = 'credential.https://github.com.helper', want = `!node "${GH_CRED}"`;
+    const have = run('git', ['config', '--global', '--get-all', key]).out.split('\n');
+    if (have.join('\n') !== ['', want].join('\n')) {   // '' clears inherited helpers (osxkeychain), then ours only
+      run('git', ['config', '--global', '--unset-all', key]);
+      run('git', ['config', '--global', '--add', key, '']);
+      run('git', ['config', '--global', '--add', key, want]);
+      notes.push('GitHub credentials by repo owner');
+    }
+    run('git', ['config', '--global', 'credential.https://github.com.useHttpPath', 'true']);
+  }
   // CODING_ROOT / SHARED_ROOT for sessions and scripts (paths differ per Mac)
   const s = readJSON(SETTINGS, {});
   const env = { ...(s.env || {}) };
