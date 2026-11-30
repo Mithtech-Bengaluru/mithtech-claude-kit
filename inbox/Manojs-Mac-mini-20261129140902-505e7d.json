@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "A guest-facing release must start from the live branch, or it silently removes journeys that are live today",
+  "fix": "Before a release, check the live ref is an ancestor of the release branch",
+  "project": "FlowMentor",
+  "machine": "Manojs-Mac-mini",
+  "created": "2026-11-29T14:09:02.989Z"
+}

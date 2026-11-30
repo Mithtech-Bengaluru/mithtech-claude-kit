@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "Apps on the live demo changed new user roles in ways the test bench never showed",
+  "fix": "Rehearse every demo release on a copy of live data with the live apps before switching",
+  "project": "FlowMentor",
+  "machine": "Manojs-Mac-mini",
+  "created": "2026-11-29T14:09:14.729Z"
+}

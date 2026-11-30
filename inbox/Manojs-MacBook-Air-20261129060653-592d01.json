@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "other",
+  "cause": "stack-gotcha",
+  "lesson": "Parallel logo sessions share script names, so killing processes by name stops sibling sessions' jobs.",
+  "fix": "Stop only the process you started, by its own number.",
+  "project": "Creatives",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-11-29T06:06:53.900Z"
+}
