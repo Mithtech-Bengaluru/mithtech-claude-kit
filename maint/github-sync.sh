@@ -17,6 +17,11 @@ FJ="${KIT_SYNC_FORGEJO:-https://git.po5.in/mithtech/mithtech-claude-kit.git}"
 GH="${KIT_SYNC_GITHUB:-https://github.com/Mithtech-Bengaluru/mithtech-claude-kit.git}"
 WORK="${KIT_SYNC_DIR:-$HOME/Library/Caches/kit-github-sync}"
 GH_TOKEN="$(gh auth token -u "${KIT_SYNC_GH_USER:-suparikoli}")"; export GH_TOKEN
+# GitHub login for this job only: gh's own helper reads GH_TOKEN. It replaces the Mac's github.com helper
+# inside this process, so no global setting gives other git commands this account.
+export GIT_CONFIG_COUNT=2
+export GIT_CONFIG_KEY_0=credential.https://github.com.helper GIT_CONFIG_VALUE_0=
+export GIT_CONFIG_KEY_1=credential.https://github.com.helper GIT_CONFIG_VALUE_1='!gh auth git-credential'
 
 [ -d "$WORK/.git" ] || git init -q -b main "$WORK"
 cd "$WORK"
