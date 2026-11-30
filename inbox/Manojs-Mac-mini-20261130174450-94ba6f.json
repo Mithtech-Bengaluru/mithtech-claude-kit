@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "Row permission hooks do not narrow a whitelisted method that checks only a role and reads unfiltered. Tests of lists and forms miss that leak.",
+  "fix": "After scoping rows, call each whitelisted read as a second user with the first user's ids, and check record permission inside each method.",
+  "project": "flowmentor",
+  "machine": "Manojs-Mac-mini",
+  "created": "2026-11-30T17:44:50.845Z"
+}
