@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "rust",
+  "cause": "kit-gap",
+  "lesson": "Headless workers on the strongest route spent 450k to 1.2M tokens reading and committed nothing before their cap.",
+  "fix": "Briefs set an early first commit, and a capped worker resumes its own session instead of starting fresh.",
+  "project": "Nexus",
+  "machine": "Manojs-Mac-mini",
+  "created": "2026-11-30T13:25:20.350Z"
+}
