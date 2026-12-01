@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "A permission probe on a bench site passed a call that production-like data allowed. The leak showed only in the release rehearsal.",
+  "fix": "Repeat the second-user probe in the rehearsal on copies of production data, including standard inserts that link to the first user's records.",
+  "project": "flowmentor",
+  "machine": "Manojs-Mac-mini",
+  "created": "2026-12-01T04:58:23.915Z"
+}
