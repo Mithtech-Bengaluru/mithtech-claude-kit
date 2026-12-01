@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "rust",
+  "cause": "stack-gotcha",
+  "lesson": "Each worktree's own build folder grows to about 16 GB, so two workers plus the main checkout filled the disk during the close gate.",
+  "fix": "Delete a worker's build folder as soon as its unit is merged, before running the close gate in the main checkout.",
+  "project": "merqPOS",
+  "machine": "Manojs-Mac-mini",
+  "created": "2026-12-01T04:21:03.443Z"
+}
