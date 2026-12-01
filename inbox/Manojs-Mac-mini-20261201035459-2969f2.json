@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "Whitelisted writes that check only a role can change any record. Probing reads alone missed calls that end or edit another user's contract.",
+  "fix": "Probe every method that takes a record name, writes included, as a second user with commits and mail blocked, then roll back.",
+  "project": "framith_amc_service",
+  "machine": "Manojs-Mac-mini",
+  "created": "2026-12-01T03:54:59.015Z"
+}
