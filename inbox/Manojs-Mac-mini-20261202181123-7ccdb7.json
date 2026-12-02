@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "rust",
+  "cause": "kit-gap",
+  "lesson": "Integration tests set a keychain by hand and claimed to match production, hiding that a paired device never joined",
+  "fix": "Reach every test state only through the real install and start path, and have verifiers compare each setup step with production",
+  "project": "Nexus",
+  "machine": "Manojs-Mac-mini",
+  "created": "2026-12-02T18:11:23.276Z"
+}
