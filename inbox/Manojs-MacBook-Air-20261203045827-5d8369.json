@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "A changed workspace or sidebar JSON does not sync on migrate unless its modified stamp is bumped",
+  "fix": "Bump the modified stamp in the JSON, and test the synced record, not only the file",
+  "project": "framith_leadtracker",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-03T04:58:27.076Z"
+}

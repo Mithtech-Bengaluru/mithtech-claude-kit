@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "A shared Redis cache cleared after commit can still be refilled with old rows by a request whose snapshot is older than the commit.",
+  "fix": "Store a rebuilt cache only when a build on a fresh connection agrees and a token renewed by each clear is unchanged (WATCH). Test with real threads and commits.",
+  "project": "framith_flowengine",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-11-30T09:27:19.526Z"
+}

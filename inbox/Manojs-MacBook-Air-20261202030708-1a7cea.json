@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "The nh3 cleaner panics when class is both an allowed attribute and in allowed classes for one tag.",
+  "fix": "Give class only through the allowed classes option and leave it out of the attributes.",
+  "project": "framith_wazapp",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-02T03:07:08.410Z"
+}

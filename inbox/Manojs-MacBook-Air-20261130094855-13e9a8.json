@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "nextjs",
+  "cause": "stack-gotcha",
+  "lesson": "A game-style test passed for the wrong reason: the target wrecked itself, so the attacker was never tested.",
+  "fix": "Assert who caused the outcome, not only that it happened. Run several seeds and compare results.",
+  "project": "Mithtech-payload",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-11-30T09:48:55.588Z"
+}

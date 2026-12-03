@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "A static level-1 role row cannot hide a field for users holding any of a configurable set of masked roles.",
+  "fix": "Keep one app-managed role that alone reads level 1, synced on settings and user changes and by a patch.",
+  "project": "framith_wazapp",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-02T03:06:58.214Z"
+}

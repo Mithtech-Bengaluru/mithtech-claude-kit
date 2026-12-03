@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "other",
+  "cause": "stack-gotcha",
+  "lesson": "Making scattered scenery solid in a 3D world can block triggers and paths it stands on (trees on a portal pad).",
+  "fix": "When scenery gets colliders, keep its planting off every trigger pad and run the gate line that drives through each trigger.",
+  "project": "mithtech-multiverse",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-11-30T15:00:20.899Z"
+}

@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "Print formats edited live on a site drift from their repo copy and lose edits.",
+  "fix": "Keep each print template in the app. Make every Print Format record a stub that includes it, written on migrate.",
+  "project": "splendx_mods",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-02T08:57:32.742Z"
+}

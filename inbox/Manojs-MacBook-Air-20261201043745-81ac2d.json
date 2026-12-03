@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "nextjs",
+  "cause": "kit-gap",
+  "lesson": "Fixed-ratio 3D decal planes stretch when a logo file's aspect ratio changes, and a search for the file name misses them.",
+  "fix": "Before you swap a logo, grep the code for the old pixel ratio as well as the file name.",
+  "project": "Mithtech-payload",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-01T04:37:45.628Z"
+}
