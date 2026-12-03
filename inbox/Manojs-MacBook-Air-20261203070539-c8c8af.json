@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "If MariaDB data sits on an external drive that remounts, the server keeps a dead handle and every site fails as if tables were missing",
+  "fix": "Restart the MariaDB service before any drop or migrate, and do not read those errors as lost data",
+  "project": "framith_upkeep",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-03T07:05:39.605Z"
+}
