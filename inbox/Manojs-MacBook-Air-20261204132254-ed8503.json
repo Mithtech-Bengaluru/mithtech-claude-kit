@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "nextjs",
+  "cause": "stack-gotcha",
+  "lesson": "Expo 58 fetch follows redirects to other hosts and keeps custom auth headers.",
+  "fix": "Turn off redirect following for API calls, treat any redirect as a retryable error, keep an origin check as fallback.",
+  "project": "framith-presence-mobile",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-04T13:22:54.054Z"
+}
