@@ -21,6 +21,7 @@ import * as LS from './lib/livesync.mjs';
 import { devicePrefix } from './lib/livesync.mjs';
 import { freeGB } from './lib/sweep.mjs';
 import { auditAll, liveConfig } from './scripts/livesync.mjs';
+import { helperList } from './scripts/gh-credential.mjs';
 
 const args = process.argv.slice(2);
 const has = (k) => args.includes(k);
@@ -244,10 +245,10 @@ function liveSyncSetup(cfg) {
   if (run('gh', ['--version']).code === 0) {
     const key = 'credential.https://github.com.helper', want = `!node "${GH_CRED}"`;
     const have = run('git', ['config', '--global', '--get-all', key]).out.split('\n');
-    if (have.join('\n') !== ['', want].join('\n')) {   // '' clears inherited helpers (osxkeychain), then ours only
+    const list = helperList(have, want);
+    if (have.join('\n') !== list.join('\n')) {
       run('git', ['config', '--global', '--unset-all', key]);
-      run('git', ['config', '--global', '--add', key, '']);
-      run('git', ['config', '--global', '--add', key, want]);
+      for (const h of list) run('git', ['config', '--global', '--add', key, h]);
       notes.push('GitHub credentials by repo owner');
     }
     run('git', ['config', '--global', 'credential.https://github.com.useHttpPath', 'true']);

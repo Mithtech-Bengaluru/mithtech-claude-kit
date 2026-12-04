@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.4
+- The GitHub credential helper uses `GH_TOKEN` (then `GITHUB_TOKEN`) when the environment sets one, as gh does. A job that brings its own token no longer gets the per-owner login instead.
+- The installer keeps other `github.com` credential helpers. It puts the kit helper first and replaces only gh's own helper and older copies of the kit helper. 1.6.3 removed every other helper.
+- Live sync keeps a partial clone working when `origin` moves. The new `origin` becomes the promisor remote with the same filter, so missing files come from the new host, not the old one.
+
 ## 1.6.3
 - Live sync reaches private repos of every GitHub account logged in to gh, not only the active one. New credential helper `kit/scripts/gh-credential.mjs` picks the gh login by repo owner: the URL user, then `git config kit.<owner>.githubAccount` (for an organisation), then the owner's own login, then the active account. `install.mjs --live-sync` sets it for `https://github.com` with `useHttpPath`. Before, every private repo of a non-active account failed with "Repository not found" and went offline.
 
