@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "Rate-cap counters in Redis and cached Single settings survive Frappe test rollback, so tests leak into each other across runs.",
+  "fix": "Reset cache-backed counters in setUp and restore changed Single values with addCleanup plus clear_cache.",
+  "project": "framith_presence",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-04T07:09:35.765Z"
+}
