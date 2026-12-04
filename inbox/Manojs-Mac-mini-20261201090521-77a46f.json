@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "Scope hooks limit reads only: a user's own record could still link to another user's",
+  "fix": "Check Link and Dynamic Link targets on save, and test a standard insert as a second user",
+  "project": "flowmentor",
+  "machine": "Manojs-Mac-mini",
+  "created": "2026-12-01T09:05:21.750Z"
+}

@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "A test that runs an uninstall hook must mock every destructive call. Index DDL commits and makes deletes stick on a shared test site",
+  "fix": "Mock the delete calls and the index drop in uninstall tests and assert on the mocks",
+  "project": "framith_upkeep",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-03T07:05:31.802Z"
+}

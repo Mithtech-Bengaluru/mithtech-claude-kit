@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "Widgets in a shadow root inside Frappe CRM break outside-click checks, and frappe-ui errors keep their text in messages",
+  "fix": "Judge outside clicks by the composed path, read error text from messages, and check CRM screens live",
+  "project": "framith_leadtracker",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-03T04:58:53.983Z"
+}

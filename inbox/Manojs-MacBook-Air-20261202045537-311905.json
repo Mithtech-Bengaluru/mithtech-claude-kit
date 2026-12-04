@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "A document share grants read and write after an app permission hook says no. Desk assignment creates such a share for an assignee who cannot read.",
+  "fix": "Remove the share right from scoped roles, or refuse shares to users the hook denies. Test sharing in every permission matrix.",
+  "project": "framith_wazapp",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-02T04:55:37.573Z"
+}

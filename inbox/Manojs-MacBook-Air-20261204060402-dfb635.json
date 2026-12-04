@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "Creating a new app rewrote the bench app list with folder names that do not import, which breaks every bench command",
+  "fix": "Save a copy of the app list first. Afterwards check that each entry imports, and put back the saved list with the new app added",
+  "project": "framith_presence",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-04T06:04:02.203Z"
+}

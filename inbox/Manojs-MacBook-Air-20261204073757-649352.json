@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "nextjs",
+  "cause": "stack-gotcha",
+  "lesson": "An RN package linked by file path keeps its own React, so Metro bundles two Reacts. A Jest module map hides it and the gate passes.",
+  "fix": "Bundle the app once after linking a UI package and confirm one React copy. Dedupe in the Metro resolver or publish the package.",
+  "project": "framith-presence-mobile",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-04T07:37:57.812Z"
+}

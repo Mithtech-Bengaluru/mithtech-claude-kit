@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "stack-gotcha",
+  "lesson": "Parallel sessions ship layers on a shared Frappe stack, so a rehearsed image can go stale within hours and revert them",
+  "fix": "A release is safe when its pinned base tag still matches the live tag at build time and at switch time",
+  "project": "flowmentor",
+  "machine": "Manojs-Mac-mini",
+  "created": "2026-11-30T15:03:33.223Z"
+}

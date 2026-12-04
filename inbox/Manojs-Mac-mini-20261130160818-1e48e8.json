@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "rust",
+  "cause": "kit-gap",
+  "lesson": "A circular UI import can pass unit tests but blank the app in a real browser",
+  "fix": "Check every new screen in a real browser early",
+  "project": "merqPOS",
+  "machine": "Manojs-Mac-mini",
+  "created": "2026-11-30T16:08:18.289Z"
+}

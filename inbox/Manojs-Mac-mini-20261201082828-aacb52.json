@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "rust",
+  "cause": "stack-gotcha",
+  "lesson": "Units built in parallel each pass their own gate but break each other at merge when one adds a rule others' tests did not expect, such as an app version floor.",
+  "fix": "Run the full gate after merging all units of a batch together, and have the rule's unit update every old test it knows of.",
+  "project": "merqPOS",
+  "machine": "Manojs-Mac-mini",
+  "created": "2026-12-01T08:28:28.490Z"
+}
