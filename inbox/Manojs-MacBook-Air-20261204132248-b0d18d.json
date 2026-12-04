@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "nextjs",
+  "cause": "stack-gotcha",
+  "lesson": "Expo's default ignore lines for ios and android folders, without a leading slash, also hide the native code of local Expo modules.",
+  "fix": "Anchor those ignore lines to the repo root, then confirm the module's native files are tracked.",
+  "project": "framith-presence-mobile",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-04T13:22:48.260Z"
+}
