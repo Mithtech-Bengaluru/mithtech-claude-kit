@@ -7,7 +7,7 @@ import * as L from '../lib/livesync.mjs';
 import { findGate, prBody, forgejoRepo, forgejoShip } from '../scripts/ship.mjs';
 import { adopt, link } from '../scripts/secrets.mjs';
 import { liveConfig } from '../scripts/livesync.mjs';
-import { pickAccount, parseCred } from '../scripts/gh-credential.mjs';
+import { pickAccount, parseCred, envToken, helperList } from '../scripts/gh-credential.mjs';
 
 export async function liveSyncTests(t, tmp, baseEnv) {
   const T = path.join(tmp, 'live');
@@ -127,6 +127,10 @@ export async function liveSyncTests(t, tmp, baseEnv) {
     fr = L.syncRepo(C, { ...opts, remote: moved });
     t('remote: origin follows the registry, old URL kept, push lands on the new remote', fr.status === 'ok' && git(C, 'remote', 'get-url', 'origin').out === moved && git(C, 'remote', 'get-url', 'old-origin').out === bare && git(moved, 'cat-file', '-e', 'wip:moved.txt').code === 0 && git(bare, 'cat-file', '-e', 'wip:moved.txt').code !== 0 && git(C, 'rev-parse', '--abbrev-ref', '@{u}').out === 'origin/wip', JSON.stringify(fr));
     t('remote: no change when the registry matches', L.followRemote(C, moved) === null);
+    const P = path.join(T, 'mv', 'partial');
+    git(T, 'clone', '-q', bare, P); git(P, 'config', 'remote.origin.promisor', 'true'); git(P, 'config', 'remote.origin.partialclonefilter', 'blob:none');
+    const pm = L.followRemote(P, moved);
+    t('remote: a partial clone keeps fetching missing objects from the new origin, with the same filter', pm?.moved && git(P, 'config', 'remote.origin.promisor').out === 'true' && git(P, 'config', 'remote.origin.partialclonefilter').out === 'blob:none' && git(P, 'remote', 'get-url', 'origin').out === moved, JSON.stringify(pm));
   }
 
   // placeholders and on-demand partial clone
@@ -219,6 +223,14 @@ export async function liveSyncTests(t, tmp, baseEnv) {
       && pickAccount(req('frappe/erpnext.git'), gh) === 'mithtech-is' && pickAccount(req('suparikoli/x.git', 'mithtech-is'), gh) === 'mithtech-is'
       && pickAccount(req('a/b', 'stranger'), gh) === null && pickAccount({ protocol: 'https', host: 'git.po5.in', path: 'a/b' }, gh) === null
       && parseCred('protocol=https\nhost=github.com\npath=a/b=c\n\n').path === 'a/b=c');
+    t('gh-credential: GH_TOKEN, then GITHUB_TOKEN, win over the per-owner choice', envToken({ GH_TOKEN: 'a', GITHUB_TOKEN: 'b' }) === 'a' && envToken({ GITHUB_TOKEN: 'b' }) === 'b' && envToken({}) === '');
+    {
+      const w = '!node "/k/scripts/gh-credential.mjs"';
+      t('gh-credential: install keeps other github.com helpers and replaces gh and older copies',
+        JSON.stringify(helperList(['', '!/opt/homebrew/bin/gh auth git-credential', 'store'], w)) === JSON.stringify(['', w, 'store'])
+        && JSON.stringify(helperList(['', '!node "/old/kit/scripts/gh-credential.mjs"'], w)) === JSON.stringify(['', w])
+        && JSON.stringify(helperList([''], w)) === JSON.stringify(['', w]));
+    }
   }
   t('ship: Forgejo repo from https, ssh and scp URLs; GitHub is not Forgejo', forgejoRepo('https://git.po5.in/mithtech/API_endpoint_finder.git')?.repo === 'mithtech/API_endpoint_finder' && forgejoRepo('ssh://git@git.po5.in:2222/mithtech/x.git')?.host === 'git.po5.in' && forgejoRepo('git@git.po5.in:mithtech/x')?.repo === 'mithtech/x' && forgejoRepo('https://github.com/a/b.git') === null);
   {

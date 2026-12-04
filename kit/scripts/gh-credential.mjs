@@ -4,6 +4,7 @@
 //   git config --global credential.https://github.com.useHttpPath true
 //   git config --global credential.https://github.com.helper '!node "<kit>/scripts/gh-credential.mjs"'
 // (install.mjs --live-sync sets both.) Account for a repo, first match wins:
+//   0. GH_TOKEN or GITHUB_TOKEN in the environment (as gh does): a job or script that sets one uses only it
 //   1. the user name in the URL (https://<user>@github.com/...)
 //   2. git config kit.<owner in lower case>.githubAccount   (an organisation: kit.mithtech-bengaluru.githubAccount suparikoli)
 //   3. the owner itself, when gh is logged in to that account
@@ -13,6 +14,10 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
+export const envToken = (env = process.env) => env.GH_TOKEN || env.GITHUB_TOKEN || '';
+// The github.com helper list install.mjs writes: '' (drops inherited helpers such as osxkeychain), this helper,
+// then any other helper the person set; gh's own helper and older copies of this one are replaced.
+export const helperList = (have, want) => ['', want, ...have.filter((h) => h && h !== want && !/(^|[\\/ ])gh(\.exe)?"? auth git-credential|gh-credential\.mjs/.test(h))];
 export const parseCred = (text) => Object.fromEntries(String(text).split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
 
 // accounts: gh logins on this Mac; mapped(owner): configured account or ''
@@ -37,6 +42,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (process.argv[2] !== 'get') process.exit(0);
   const req = parseCred(fs.readFileSync(0, 'utf8'));
   if (req.protocol !== 'https' || (req.host || '').toLowerCase() !== 'github.com') process.exit(0);
+  const env = envToken();
+  if (env) { process.stdout.write(`username=${req.username || 'x-access-token'}\npassword=${env}\n`); process.exit(0); }
   const acct = pickAccount(req, { ...ghAccounts(), mapped: (o) => run('git', ['config', '--get', `kit.${o.toLowerCase()}.githubAccount`]) });
   const token = acct && run('gh', ['auth', 'token', '--hostname', 'github.com', '--user', acct]);
   if (token) process.stdout.write(`username=${acct}\npassword=${token}\n`);

@@ -290,6 +290,12 @@ export function followRemote(dir, remote) {
   if (!g(dir, 'remote', 'get-url', keep).code) g(dir, 'remote', 'remove', keep);
   g(dir, 'remote', 'rename', 'origin', keep);
   g(dir, 'remote', 'add', 'origin', remote);
+  // a partial clone fetches missing objects from its promisor remote: make that the new origin, with the same filter
+  if (g(dir, 'config', '--get', `remote.${keep}.promisor`).out === 'true') {
+    g(dir, 'config', 'remote.origin.promisor', 'true');
+    const filter = g(dir, 'config', '--get', `remote.${keep}.partialclonefilter`).out;
+    if (filter) g(dir, 'config', 'remote.origin.partialclonefilter', filter);
+  }
   if (g(dir, 'fetch', '--quiet', 'origin').code) { g(dir, 'remote', 'remove', 'origin'); g(dir, 'remote', 'rename', keep, 'origin'); return { moved: false, note: `fetch from ${remote} failed; still on ${cur}` }; }
   g(dir, 'remote', 'set-head', 'origin', '-a');
   for (const b of g(dir, 'for-each-ref', '--format=%(refname:short)', 'refs/heads').out.split('\n').filter(Boolean)) {
