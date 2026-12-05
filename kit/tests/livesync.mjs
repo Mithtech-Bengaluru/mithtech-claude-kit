@@ -90,6 +90,34 @@ export async function liveSyncTests(t, tmp, baseEnv) {
 
   t('live: main on the remote never moved', git(bare, 'rev-parse', 'main').out === mainSha);
 
+  // worktrees: live sync commits and pushes only the sync branch and device branches it may push
+  {
+    const wt = (name, branch) => { const W = path.join(T, 'lw', name); git(A, 'worktree', 'add', '-q', W, '-b', branch, 'wip'); return W; };
+    const onRemote = (ref) => git(bare, 'rev-parse', '--verify', '--quiet', ref).code === 0;
+    const dirty = (W) => git(W, 'status', '--porcelain').out !== '';
+    const U = wt('unit', 't/unit'); write(path.join(U, '.claude', 'owns.txt'), 'src/**\n'); write(path.join(U, 'u.txt'), 'u\n');
+    r = L.syncRepo(U, opts);
+    t('live: a unit worktree (.claude/owns.txt) is never auto-committed or pushed', r.committed === 0 && r.status === 'skip' && dirty(U) && !onRemote('refs/heads/t/unit'), JSON.stringify(r));
+    const N = wt('nofold', 't/nofold'); write(path.join(N, '.claude', 'no-fold'), ''); write(path.join(N, 'n.txt'), 'n\n');
+    r = L.syncRepo(N, opts);
+    t('live: a worktree with .claude/no-fold is never auto-committed or pushed', r.committed === 0 && r.status === 'skip' && dirty(N) && !onRemote('refs/heads/t/nofold'), JSON.stringify(r));
+    const X = wt('renamed', 'unit/proj/x'); write(path.join(X, 'x.txt'), 'x\n');
+    r = L.syncRepo(X, opts);
+    t('live: a branch without the device prefix is never pushed', r.committed === 1 && r.pushed === 0 && !onRemote('refs/heads/unit/proj/x'), JSON.stringify(r));
+    const D = wt('dev', 't/dev'); write(path.join(D, 'd.txt'), 'd\n');
+    r = L.syncRepo(D, opts);
+    t('live: a device branch with no upstream is never pushed', r.committed === 1 && r.pushed === 0 && !onRemote('refs/heads/t/dev'), JSON.stringify(r));
+    git(D, 'push', '-q', '-u', 'origin', 'HEAD:refs/heads/t/dev'); write(path.join(D, 'd2.txt'), 'd2\n');
+    r = L.syncRepo(D, opts);
+    t('live: a device branch with an upstream is pushed', r.pushed === 1 && git(bare, 'cat-file', '-e', 't/dev:d2.txt').code === 0, JSON.stringify(r));
+    git(D, 'branch', '--unset-upstream'); write(path.join(D, 'd3.txt'), 'd3\n');
+    r = L.syncRepo(D, opts);
+    t('live: an unset upstream stays unset and nothing is pushed', r.pushed === 0 && git(D, 'rev-parse', '--abbrev-ref', '@{u}').code !== 0 && git(bare, 'cat-file', '-e', 't/dev:d3.txt').code !== 0, JSON.stringify(r));
+    for (const W of [U, N, X, D]) git(A, 'worktree', 'remove', '--force', W);
+    for (const b of ['t/unit', 't/nofold', 'unit/proj/x', 't/dev']) git(A, 'branch', '-q', '-D', b);
+    git(bare, 'branch', '-q', '-D', 't/dev');
+  }
+
   // pull-only (third-party) repos
   const P = path.join(mini, 'third');
   git(mini, 'clone', '-q', bare, P); ident(P);
@@ -196,6 +224,46 @@ export async function liveSyncTests(t, tmp, baseEnv) {
   t('hook SessionStart: pulls first and marks the session', /live sync: proj on wip ok/.test(h4.stdout) && fs.readFileSync(path.join(M, 'a.txt'), 'utf8') === 'air2\n' && L.activeSession(L.repoInfo(M).gitDir), h4.stdout);
   hook('session-end.mjs', { cwd: M, session_id: 'y' });
   t('hook SessionEnd: removes the session marker', !L.activeSession(L.repoInfo(M).gitDir));
+
+  // hook SessionEnd: folds a plain device worktree into wip; keeps it when a guard holds
+  {
+    const mGit = L.repoInfo(M).gitDir;
+    const end = (name, { branch = `mini/${name}`, setup = () => {} } = {}) => {
+      const W = path.join(T, 'wts', name);
+      git(M, 'worktree', 'add', '-q', W, '-b', branch, 'wip');
+      write(path.join(W, `${name}.txt`), `${name}\n`);
+      const sid = `wt-${name}`;
+      L.markSession(L.repoInfo(W).gitDir, sid);
+      setup(W);
+      const h = hook('session-end.mjs', { cwd: W, session_id: sid });
+      const hasBranch = git(M, 'rev-parse', '--verify', '--quiet', `refs/heads/${branch}`).code === 0;
+      const onWip = git(bare, 'cat-file', '-e', `wip:${name}.txt`).code === 0;
+      const folded = onWip && !fs.existsSync(W) && !hasBranch;
+      const kept = !onWip && fs.existsSync(W) && hasBranch && git(W, 'status', '--porcelain').out !== '';
+      if (kept) { git(M, 'worktree', 'remove', '--force', W); git(M, 'branch', '-q', '-D', branch); }
+      return { folded, kept, info: `${h.status} ${h.stdout}${h.stderr}` };
+    };
+    let f = end('plain');
+    t('hook SessionEnd: folds a plain device worktree into wip and removes it', f.folded, f.info);
+    L.pause(mGit, 'test pause');
+    f = end('paused');
+    t('hook SessionEnd: keeps the worktree while live sync is paused for the repo', f.kept, f.info);
+    L.resume(mGit);
+    f = end('unit', { setup: (W) => write(path.join(W, '.claude', 'owns.txt'), 'src/**\n') });
+    t('hook SessionEnd: keeps an orchestrated unit worktree (.claude/owns.txt)', f.kept, f.info);
+    f = end('renamed', { branch: 'unit/proj/renamed' });
+    t('hook SessionEnd: keeps a worktree whose branch left the device prefix', f.kept, f.info);
+    L.markSession(mGit, 'coordinator');
+    f = end('busy');
+    t('hook SessionEnd: keeps the worktree while another Claude session is open in the repo', f.kept, f.info);
+    age(path.join(mGit, 'kit-session-coordinator'), 13 * 60);
+    f = end('stale');
+    t('hook SessionEnd: a stale session marker does not block the fold', f.folded, f.info);
+    L.unmarkSession(mGit, 'coordinator');
+    f = end('optout', { setup: (W) => write(path.join(W, '.claude', 'no-fold'), '') });
+    t('hook SessionEnd: keeps a worktree with .claude/no-fold', f.kept, f.info);
+    git(M, 'fetch', '-q', 'origin'); git(M, 'reset', '-q', '--hard', 'origin/wip');
+  }
   L.placeholders(mini, { later: { remote: bare, main: 'main', mode: 'live' } });
   L.writeRegistry(reg, { proj: { remote: bare, main: 'main', mode: 'live' }, later: { remote: bare, main: 'main', mode: 'live' } });
   const h5 = hook('session-start.mjs', { cwd: path.join(mini, 'later'), session_id: 'z' });

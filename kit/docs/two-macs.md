@@ -15,11 +15,11 @@ For one person who works on the same projects on two Macs (here a MacBook Air an
   - rebases on `origin/wip` and pushes;
   - on a conflict: aborts the rebase, writes `.git/live-sync-paused`, sends a notification, and goes on with the other repos.
 
-  It also syncs linked worktrees, and it never pushes `main`.
+  It also syncs linked worktrees, and it never pushes `main`. It pushes only `wip`, and a device branch (`air/<task>`) that already has an upstream. Any other branch, or one whose upstream you unset, is committed but stays local. A worktree with `.claude/owns.txt` (an orchestrated unit) or `.claude/no-fold` is never committed or pushed.
 - **The Claude hooks:**
   - SessionStart commits leftovers and pulls first. It clones a placeholder folder on demand, and it shows a paused repo so Claude can help clear it.
   - Stop (end of each turn) commits and pushes. On a conflict it asks Claude once to resolve it.
-  - SessionEnd folds a temporary device worktree (`air/<task>`) into `wip` and removes it.
+  - SessionEnd folds a temporary device worktree (`air/<task>`) into `wip` and removes it. It keeps the worktree and branch, untouched, when live sync is paused for the repo, the worktree has `.claude/owns.txt` or `.claude/no-fold`, the branch left the device prefix, or another Claude session is still open in the repo (a `kit-session-*` marker younger than 12 hours). The reason goes to the live sync log.
 - **The shared root** is the subfolder `0000.codesync` of the Syncthing "default" folder on each Mac (here `/Volumes/Extreme/Sync/0000.codesync`, on the mini `/Volumes/bay/Sync/0000.codesync`). The kit finds it from the Syncthing config; `--shared-root <dir>` overrides it. It holds the registry (`coding/repos.json`), secrets (`secrets/`), non-code folders and the Mac mini freeze (`_mini-freeze/`). Nothing else in the "default" folder is touched.
 - **The registry** `<shared root>/coding/repos.json` lists every repo: its path relative to the coding root, the remote, the main branch, and a mode. `live` syncs `wip`. `pull` is for third-party clones: fetch and fast-forward only, never committed. `off` is not synced. The shared root syncs through Syncthing. A Syncthing conflict copy of the registry is merged automatically.
 - **Only active projects are cloned.**
@@ -52,7 +52,7 @@ node ~/mithtech-claude-kit/kit/install.mjs --doctor
 1. Open a project in Claude (a placeholder folder clones itself). The session starts with a pull.
 2. Work. You do not need to commit; the hooks and the job keep `wip` the same on both Macs. Commits with clear messages are still welcome.
 3. When the work is finished: `git ship`. It syncs, merges the latest `main` into `wip`, runs the gate, opens a PR with the gate result, squash-merges it, then merges `main` back into `wip`. `main` gets one clean commit, and `wip` goes on without a force-push.
-4. Two Claude sessions on one project on the same Mac: give the second one a worktree, `git worktree add ../<repo>-<task> -b air/<task>`. At session end it is rebased onto `wip`, pushed and removed. `git ship` also works from a feature branch.
+4. Two Claude sessions on one project on the same Mac: give the second one a worktree, `git worktree add ../<repo>-<task> -b air/<task>`. At session end it is rebased onto `wip`, pushed and removed, unless a guard above keeps it. To keep one on purpose, create `.claude/no-fold` in it (keep it untracked). To push it before the fold, run `git push -u origin HEAD` once. `git ship` also works from a feature branch.
 
 Gate lookup for `git ship`: `--gate "<cmd>"`, then the first line of `.claude/gate`, then the npm or pnpm `gate` script. Without a gate, ship stops. `--no-gate` writes "no gate" into the PR. `git ship --dry-run` shows what it would do.
 
