@@ -31,7 +31,7 @@ Generated from `kit/rules.json` by `node kit/scripts/rules.mjs`; edit that file,
 
 ## Screens and UI
 - E14: For a task that adds or changes a screen, get three approvals, in order. 1: wireframe. 2: software flow (Mermaid: screens, actions, states, roles, errors, empty and loading). 3: UI/UX review against TonalDepth (layout, accessibility, light and dark, mobile). Build only after all three. Show screenshots next to them at each UI milestone. A screen change re-opens only the affected approval.
-- E25: Build every UI with TonalDepth (`<coding root>/tonaldepth`, npm `@mithtech-bengaluru/tonaldepth-*`): its tokens, Mithtech colours, subtle claymorphism, light and dark modes. Use no raw colours and no outline-only depth. Copy this rule into every UI brief.
+- E25: Build every UI with TonalDepth (`<coding root>/tonaldepth`, npm `@mithtech-bengaluru/tonaldepth-*`): its tokens, Mithtech colours, subtle claymorphism, light and dark modes. Use no raw colours, no outline-only depth and no OS-native dropdowns: every pick-list uses the TonalDepth dropdown (Select, Combobox, DropdownMenu), never a raw `<select>`. Copy this rule into every UI brief.
 
 ## Git and GitHub
 - E07: Never force-push or push with --all or --mirror. Run the project's gate before you push main; `git ship` runs it and opens the PR.
