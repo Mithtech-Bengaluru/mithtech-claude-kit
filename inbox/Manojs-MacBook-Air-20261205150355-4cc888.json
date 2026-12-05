@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "Two sessions set up the same production site in parallel because a side chat re-tasked a session the coordinator also briefed",
+  "fix": "Let the coordinator own every production writer. Side chats hand over before they brief a production session.",
+  "project": "framith_upkeep",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-05T15:03:55.772Z"
+}
