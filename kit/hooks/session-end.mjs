@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // SessionEnd: drop the session marker. A temporary device worktree (air/<task>, mini/<task>) is folded into
 // the sync branch (rebase, push HEAD:wip) and removed; on a conflict it stays and you get a notification.
+// The worktree and its branch are kept, untouched, when live sync is paused for the repo, the worktree is an
+// orchestrated unit (.claude/owns.txt) or opted out (.claude/no-fold), its branch left the device prefix, or
+// another Claude session is still open in the repo (a fresh kit-session-* marker other than this one).
 import path from 'node:path';
 import { readStdin } from '../lib/common.mjs';
 import * as LS from '../lib/livesync.mjs';
@@ -15,6 +18,8 @@ try {
   if (!c.enabled || !e || e.mode !== 'live' || !e.info.linked) process.exit(0);
   const { dir, branch } = e.info;
   if (!branch || !branch.startsWith(`${c.device}/`) || LS.busy(e.info.gitDir)) process.exit(0);
+  const keep = LS.foldBlocker(e.info, { sessionId: input.session_id, sessionHours: c.sessionHours });
+  if (keep) { log(`${e.rel}: worktree ${branch} kept, not folded (${keep})`); process.exit(0); }
   LS.commitAll(dir, { maxMB: c.maxMB, shared: c.shared, device: c.device });
   if (LS.changes(dir).length) { notify(`${e.rel}: worktree ${branch} kept (files not committed)`); process.exit(0); }
   if (LS.g(dir, 'fetch', '--quiet', 'origin').code) process.exit(0);

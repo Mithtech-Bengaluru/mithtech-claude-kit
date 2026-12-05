@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.5
+- SessionEnd no longer folds a device worktree past an orchestrator's review. It keeps the worktree and branch, untouched, when live sync is paused for the repo (worktree or main checkout), the worktree has `.claude/owns.txt` (an orchestrated unit) or the new opt-out marker `.claude/no-fold`, the branch left the device prefix, or another Claude session is open in the repo (a fresh `kit-session-*` marker other than its own, in any worktree). The reason goes to the live sync log. Before, the fold pushed an unverified unit straight onto `wip`.
+- Live sync never commits or pushes a linked worktree with `.claude/owns.txt` or `.claude/no-fold`.
+- Live sync pushes only `wip` and a device branch that already has an upstream. A branch without the device prefix, or one whose upstream was unset, is committed but never fetched, rebased or pushed, and its upstream is no longer set again. Before, the Stop hook pushed any branch with `-u`. A new device worktree is now pushed only at the fold, or after `git push -u origin HEAD`.
+
 ## 1.6.4
 - The GitHub credential helper uses `GH_TOKEN` (then `GITHUB_TOKEN`) when the environment sets one, as gh does. A job that brings its own token no longer gets the per-owner login instead.
 - The installer keeps other `github.com` credential helpers. It puts the kit helper first and replaces only gh's own helper and older copies of the kit helper. 1.6.3 removed every other helper.

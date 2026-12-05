@@ -83,6 +83,28 @@ export function activeSession(gitDir, { sessionHours = DEFAULTS.sessionHours, ex
   return ents.some((f) => { try { return now - fs.statSync(path.join(gitDir, f)).mtimeMs < sessionHours * 3600e3; } catch { return false; } });
 }
 
+// A linked worktree that live sync must not touch: an orchestrated unit (worker.mjs writes .claude/owns.txt)
+// or one the user opted out (.claude/no-fold). Never auto-committed, pushed or folded. Keep both untracked.
+export const OWNS_FILE = '.claude/owns.txt';
+export const NO_FOLD_FILE = '.claude/no-fold';
+export function holdReason(dir) {
+  if (exists(path.join(dir, OWNS_FILE))) return `orchestrated unit (${OWNS_FILE})`;
+  if (exists(path.join(dir, NO_FOLD_FILE))) return `opted out (${NO_FOLD_FILE})`;
+  return null;
+}
+// Why SessionEnd must keep a device worktree instead of folding it into the sync branch, or null.
+export function foldBlocker(info, { sessionId = null, sessionHours = DEFAULTS.sessionHours, now = Date.now() } = {}) {
+  const common = g(info.dir, 'rev-parse', '--path-format=absolute', '--git-common-dir').out || info.gitDir;
+  const pr = pausedReason(info.gitDir) || pausedReason(common);
+  if (pr) return `live sync paused: ${pr}`;
+  const h = holdReason(info.dir);
+  if (h) return h;
+  let dirs = [common];
+  try { dirs = dirs.concat(fs.readdirSync(path.join(common, 'worktrees')).map((d) => path.join(common, 'worktrees', d))); } catch {}
+  if (dirs.some((d) => activeSession(d, { sessionHours, except: sessionId, now }))) return 'another Claude session is open in this repo';
+  return null;
+}
+
 // Changed paths (porcelain -z, renames give the new path).
 export function changes(dir) {
   const r = spawnSync('git', ['status', '--porcelain=v1', '-z', '--untracked-files=all'], { cwd: dir, encoding: 'utf8', env: GIT_ENV, maxBuffer: 256 << 20 });
@@ -161,6 +183,8 @@ export function syncRepo(dir, o = {}) {
   if (b) return res('skip', `git operation in progress (${b})`);
   if (!opt.ignoreSessions && activeSession(info.gitDir, { sessionHours: opt.sessionHours, except: opt.sessionId })) return res('skip', 'open Claude session');
   if (!info.branch) return res('skip', 'detached HEAD');
+  const hold = info.linked ? holdReason(dir) : null;
+  if (hold) return res('skip', hold);
   if (g(dir, 'remote', 'get-url', 'origin').code) return res('skip', 'no origin remote');
   const fr = opt.remote ? followRemote(dir, opt.remote) : null;
   if (fr && !fr.moved) return res('offline', fr.note);
@@ -183,12 +207,19 @@ export function syncRepo(dir, o = {}) {
   const c = commitAll(dir, { maxMB: opt.maxMB, shared: opt.shared, device: opt.device, ch });
   const out = res('ok', '', { committed: c.committed, refused: c.refused });
   if (c.error) return { ...out, status: 'error', note: `commit failed: ${c.error.split('\n')[0]}` };
+  // Push only the sync branch, and a device branch (air/<task>) that has an upstream. A branch renamed off the
+  // device prefix, or whose upstream was unset, is kept local: commit only, no fetch, no rebase, no push.
+  const upstream = () => g(dir, 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}').code === 0;
+  if (branch !== opt.branch) {
+    if (!opt.device || !branch.startsWith(`${opt.device}/`)) return { ...out, note: `${branch} is kept local (not ${opt.branch} or a ${opt.device || 'device'}/ branch)` };
+    if (!upstream()) return { ...out, note: `${branch} is kept local (no upstream)` };
+  }
   const f = g(dir, 'fetch', '--quiet', '--prune', 'origin');
   if (f.code) return { ...out, status: 'offline', note: f.err.split('\n')[0] };
-  if (g(dir, 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}').code && branchExists(dir, `refs/remotes/origin/${branch}`)) {
+  if (branch === opt.branch && !upstream() && branchExists(dir, `refs/remotes/origin/${branch}`)) {
     g(dir, 'branch', '-q', '--set-upstream-to', `origin/${branch}`);
   }
-  const hasUp = g(dir, 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}').code === 0;
+  const hasUp = upstream();
   if (hasUp) {
     const behind = Number(g(dir, 'rev-list', '--count', 'HEAD..@{u}').out || 0);
     if (behind) {
