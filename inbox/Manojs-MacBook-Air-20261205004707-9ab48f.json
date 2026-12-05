@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "Custom Field creation in a doc's on_update runs DDL, which commits mid-transaction and leaks test rows into the shared site",
+  "fix": "Create custom fields after commit or in a patch/after_migrate, never inside a save",
+  "project": "framith_leadtracker",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-05T00:47:07.543Z"
+}

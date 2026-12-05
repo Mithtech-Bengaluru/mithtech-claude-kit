@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "A unit paused in the middle of its fixes looked finished from its history, and the next review found most brief items had no code.",
+  "fix": "Before a new review of a resumed unit, check each brief item against the diff first and send the worker the open items by number.",
+  "project": "framith_flowengine",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-04T14:01:44.987Z"
+}

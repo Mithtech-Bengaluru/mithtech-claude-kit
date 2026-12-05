@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "enterprise",
+  "cause": "kit-gap",
+  "lesson": "Bump parent versions from child tables in BEFORE row triggers when row security is forced. Cascades write children as the owner, and AFTER triggers miss.",
+  "fix": "Test a parent delete that cascades children and assert the bump on each PostgreSQL major in use.",
+  "project": "ergon",
+  "machine": "Manojs-Mac-mini",
+  "created": "2026-12-04T14:32:19.506Z"
+}
