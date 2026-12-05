@@ -1,0 +1,23 @@
+{
+  "name": "framith_cr8",
+  "stack": "frappe",
+  "repo": "suparikoli/framith_cr8",
+  "purpose": "Convers8: WhatsApp for Frappe on Meta Cloud API with shared inbox, record chat, templates, campaigns, bot, calls, leads",
+  "main": [
+    "Convers8 AI Context",
+    "Convers8 Bot Flow",
+    "Convers8 Bot Session",
+    "Convers8 Business Hours",
+    "Convers8 Keyword Rule",
+    "Convers8 Secret",
+    "Convers8 AI Voice Agent",
+    "Convers8 Call",
+    "Convers8 Call Queue",
+    "Convers8 IVR Flow",
+    "Convers8 Outbound Call Campaign",
+    "Convers8 Voice Engine"
+  ],
+  "domain": "Messaging",
+  "status": "active",
+  "updated": "2026-12-05"
+}

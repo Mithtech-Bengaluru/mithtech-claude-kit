@@ -1,0 +1,10 @@
+{
+  "name": "framith_bridge",
+  "stack": "frappe",
+  "repo": "mithtech/framith_bridge",
+  "purpose": "GPLv3 bridge: the only place Framith proprietary apps reach ERPNext, HRMS and India compliance code",
+  "main": [],
+  "domain": "Compatibility",
+  "status": "active",
+  "updated": "2026-12-05"
+}
