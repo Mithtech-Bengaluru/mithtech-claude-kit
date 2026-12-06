@@ -1,0 +1,10 @@
+{
+  "name": "framith_depot",
+  "stack": "frappe",
+  "repo": "suparikoli/framith_depot",
+  "purpose": "Generic private file storage for apps: S3 or Frappe File backend, idempotent put, permission-checked reads, one-use signed download links",
+  "main": ["Depot Settings", "Depot Object"],
+  "domain": "Storage",
+  "status": "active",
+  "updated": "2026-12-04"
+}
