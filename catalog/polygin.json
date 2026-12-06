@@ -2,7 +2,7 @@
   "name": "polygin",
   "stack": "frappe",
   "repo": "suparikoli/polygin",
-  "purpose": "Send WhatsApp template messages from ERPNext through Polygin, with configurable buttons and field mapping",
+  "purpose": "Retired 2026-12-05: replaced by Convers8 (framith_cr8); kept only until polemarch-all moves to Convers8",
   "main": [
     "Polygin Message Log",
     "Polygin Quick Reply",
@@ -11,6 +11,6 @@
     "Polygin Wa Messages"
   ],
   "domain": "Polygin",
-  "status": "active",
-  "updated": "2026-11-07"
+  "status": "retired",
+  "updated": "2026-12-05"
 }

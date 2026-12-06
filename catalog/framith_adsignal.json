@@ -1,0 +1,16 @@
+{
+  "name": "framith_adsignal",
+  "stack": "frappe",
+  "repo": "suparikoli/framith_adsignal",
+  "purpose": "Sends lead and won-deal conversions from Leadtracker to ad platforms, with consent gate, hashing and retries",
+  "main": [
+    "AdSignal Settings",
+    "Conversion Outbox",
+    "Delivery Log",
+    "Event Mapping",
+    "Platform Account"
+  ],
+  "domain": "Advertising",
+  "status": "active",
+  "updated": "2026-12-05"
+}

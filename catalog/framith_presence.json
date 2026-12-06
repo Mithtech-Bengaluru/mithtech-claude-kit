@@ -1,0 +1,12 @@
+{
+  "name": "framith_presence",
+  "stack": "frappe",
+  "repo": "suparikoli/framith_presence",
+  "purpose": "Presence capture for any Frappe app: device sign-in (token, QR), clock in/out to HRMS Employee Checkin, location trail, face match (OpenCV YuNet + SFace, encrypted signature, head-turn liveness), presence requests with a fulfilment hook, integrity reports, retention purge",
+  "main": ["Presence Settings", "Presence Device", "Presence Record", "Presence Request", "Presence Session", "Presence Face Enrolment", "Presence Consent"],
+  "api": "framith_presence.api.v1.* (docs/contract.md); public_api.request_presence, get_presence_status; hook presence_request_fulfilled",
+  "depends": ["hrms", "framith_depot", "framith_myhr (optional)", "ntfynext (optional)"],
+  "domain": "Presence",
+  "status": "active",
+  "updated": "2026-12-04"
+}
