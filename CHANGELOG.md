@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.6
+- Rule E25 also bans OS-native dropdowns: every pick-list uses the TonalDepth dropdown (Select, Combobox, DropdownMenu), never a raw `<select>`.
+- Catalogue: Convers8, AdSignal, Upkeep, Bridge, Depot and Presence added; polygin retired.
+
 ## 1.6.5
 - SessionEnd no longer folds a device worktree past an orchestrator's review. It keeps the worktree and branch, untouched, when live sync is paused for the repo (worktree or main checkout), the worktree has `.claude/owns.txt` (an orchestrated unit) or the new opt-out marker `.claude/no-fold`, the branch left the device prefix, or another Claude session is open in the repo (a fresh `kit-session-*` marker other than its own, in any worktree). The reason goes to the live sync log. Before, the fold pushed an unverified unit straight onto `wip`.
 - Live sync never commits or pushes a linked worktree with `.claude/owns.txt` or `.claude/no-fold`.
