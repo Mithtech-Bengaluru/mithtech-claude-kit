@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "nextjs",
+  "cause": "stack-gotcha",
+  "lesson": "A CSS pruner fed by a public-page crawl strips styles from signed-in pages and click-opened UI.",
+  "fix": "Keep the component library classes in the keep list. Check the account page and the search dialog after each prune.",
+  "project": "Mithtech-payload",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-05T12:40:40.011Z"
+}

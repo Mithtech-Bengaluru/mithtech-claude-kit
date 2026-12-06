@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "A gate script and a manual full suite run at the same time gave unreliable results",
+  "fix": "Run one full site suite at a time. Check what the gate script already runs before starting another.",
+  "project": "framith_upkeep",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-05T15:04:05.254Z"
+}

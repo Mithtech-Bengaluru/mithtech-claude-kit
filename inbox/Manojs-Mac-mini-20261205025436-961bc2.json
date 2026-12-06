@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "nextjs",
+  "cause": "kit-gap",
+  "lesson": "Vitest on Node 26 shadows jsdom localStorage and fails TonalDepth extensionless ESM imports.",
+  "fix": "Set test.execArgv --no-experimental-webstorage and test.server.deps.inline for @mithtech-bengaluru.",
+  "project": "Holisto-IEP",
+  "machine": "Manojs-Mac-mini",
+  "created": "2026-12-05T02:54:36.993Z"
+}
