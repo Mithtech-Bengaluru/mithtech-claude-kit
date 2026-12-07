@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "Ship new Custom Fields in the app fixture and keep schema writes in installer modules, or a site healthcheck can fail after deploy.",
+  "fix": "Moved the fields into the fixture and ran the healthcheck locally before redeploying.",
+  "project": "rosemount",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-07T18:11:33.941Z"
+}
