@@ -8,6 +8,8 @@ Updated 2026-12-08.
 - Live sync is removed: no turn-end commit and push, no session-start sync, no session-end fold, no launchd job, no registry, no placeholders, no rule E13. `kit/lib/git.mjs` keeps the git, secret-name and shared-folder helpers.
 - `git ship` now ships a feature branch only (PR, squash, delete branch, back to main). The secrets script still links from the shared folder.
 - Owner rules added: E32 (main branch, consolidate at the end, other sessions' work), E33 (run commands yourself), E06 (check the real target), F26 (reuse one dev site).
+- Owner rules from memories: E34 (built-in browser by default, Chrome for sign-ins), E17 (read decisions and pending work first), E03 (a product choice in a generic app becomes a setting).
+- Open option, not added: use the lockfile's package manager, prefer pnpm. Not yet put to the owner: a framith_ app never adds Custom Fields to another framith_ app's DocType; Payload never drops or renames a select option, block or field.
 - New: consolidate skill, wired into orchestrate after the last wave; project templates carry HANDOFF.md and `pending_work/`.
 - The installer removes old-kit leftovers: launchd jobs, live-sync files, a marketplace entry that points at another clone, dropped permission rules. It never restores an old `settings.json`.
 - Gate: 263 kit tests, `rules.mjs --check`, `skills.mjs docs --check` pass.
