@@ -5,7 +5,7 @@ Updated 2026-12-08.
 ## Status: v2.2.1
 - v2.2.1 (2026-12-08): rule P12 and `kit/scripts/health.mjs` (memory, swap, load, disk; hold and pause levels); worker.mjs refuses a start at hold or pause. Asked from the framith-unify side chat.
 - Not verified live: a real pause across coordinators; only the script and worker refusal are tested.
-- Waiting on the owner: whether to add the kit repo to the suparikoli GitHub (name, private).
+- Second remote `github-suparikoli`: private GitHub copy `suparikoli/mithtech-claude-kit` (owner, 2026-12-08). Forgejo stays the main remote; push both after a yes.
 
 ## Status: v2.2.0
 - v2.2.0 (2026-12-08): Scrum sprints on orchestrate waves (backlog, sprint goal, review, retro in `tracker.md`); light TOGAF mini pack for M (E04, `pack.md`); E14 asks which screen approvals to run, recommended by size; C02 ASD-STE100 writing with `kit/scripts/ste.mjs` in the gate (80 percent); route guard strips trailing punctuation from `Route:` and `Floor:`.
