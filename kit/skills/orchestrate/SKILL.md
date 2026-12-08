@@ -17,7 +17,7 @@ You are the orchestrator: the only session the user talks to. Default: Sonnet, m
 ## 2. Size and gates
 - S and M: follow rule E04 (G0 is the reuse check).
 - L: CONFIRM FIRST, then G0, G1, G2, G3 per module. Read `gates.md` in this skill folder for the pack contents and the TOGAF ADM mapping.
-- CONFIRM FIRST is rule C01. Headless: print the bullets and the question as plain text, then stop.
+- CONFIRM FIRST is the restate step of rule E04. Headless: print the bullets and the question as plain text, then stop.
 - Approval: the user approves G1, G2, G3 in that order, per module, on one page: `node <kit>/review.mjs <slug>` (run it in the background from the project root; it prints a localhost URL). Decisions land in `docs/programs/<slug>/approvals.md`. Never treat chat as approval for L gates. After G3 the plan is frozen; a change request re-opens only the affected pack and brief.
 
 ## 3. Large specs (hundreds of pages)
@@ -51,7 +51,7 @@ Never read the raw spec yourself. Run an intake unit (route `intake`): it splits
 - Merge one unit at a time into `feat/<slug>`. Run the checker agent on the unit diff (it reads diffs, not whole files). The checker fails anything not in an approved pack, and any requirement ID without code and a test.
 - Update `tracker.md` (requirement ID -> brief -> owner -> test -> status) after each merge.
 - TESTS: only the orchestrator runs tests on a shared bench site or test database. Units commit and stop. Merge and gate one branch at a time, then re-run the full gate and give drift fixes to the unit that changed the behaviour. No GitHub Actions: the gate runs locally or on the cluster (Offload).
-- SHIP: merge the remote main into `feat/<slug>` first (keep the approved version), then push `feat/<slug>` and open a PR with the gate result (rules E07 and E12). Push main only after the gate passes and the user says yes. Deploy to staging if the project's CLAUDE.md defines it. Production follows rule E08.
+- SHIP: merge the remote main into `feat/<slug>` first (keep the approved version), then push `feat/<slug>` and open a PR with the gate result (rule E07). Push main only after the gate passes and the user says yes. Deploy to staging if the project's CLAUDE.md defines it. Production follows rule E08.
 - LEARN: at program end the checker records lessons (section "Lessons" in the checker agent) with `node <kit>/scripts/contribute.mjs lesson ...`.
 - CLEANUP (ask once per wave: "Remove the merged units' worktrees, branches and sessions?"; route `light`, cleanup agent): after the user's yes, right after each unit merges and passes the gate, remove its worktree (`target/` first), its `unit/<slug>/<unit>` branch, and any Claude session that worked only on that unit. Keep a unit that is blocked, running or unmerged. At wave end, merge every remaining done unit into `feat/<slug>` so one branch holds all the work. Never delete `feat/<slug>`, main or the orchestrator session.
 

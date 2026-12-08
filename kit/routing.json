@@ -4,7 +4,7 @@
     "haiku": { "alias": "haiku", "id": "claude-haiku-5-5" },
     "sonnet": { "alias": "sonnet", "id": "claude-sonnet-5-5" },
     "opus": { "alias": "opus", "id": "claude-opus-5-5" },
-    "fable": { "alias": "fable", "id": "claude-fable-5-1", "note": "Most capable; for work larger than one sitting. Not a default; may bill to usage credits. Used only as the last escalation step or when the local config sets allowFable." }
+    "fable": { "alias": "fable", "id": "claude-fable-5-2", "note": "Most capable; for work larger than one sitting. Not a default; may bill to usage credits. Used only as the last escalation step or when the local config sets allowFable." }
   },
   "effortLevels": ["low", "medium", "high", "xhigh", "max"],
   "routes": [
@@ -19,7 +19,7 @@
     { "id": "hardest", "work": "Hard bugs after escalation fails; final review of a large program", "model": "opus", "effort": "max" }
   ],
   "floors": [
-    { "ids": ["money", "permissions", "production", "contracts"], "when": "money, permissions, production data or shared contracts", "min": { "model": "sonnet", "effort": "high" } }
+    { "ids": ["money", "permissions", "production", "contracts"], "when": "any change that touches money, permissions, production data or shared contracts; this is a minimum, and ledger, payment and tenancy work still takes the critical route", "min": { "model": "sonnet", "effort": "high" } }
   ],
   "escalation": [
     ["haiku", "low"], ["haiku", "medium"], ["sonnet", "low"], ["sonnet", "medium"], ["sonnet", "high"],

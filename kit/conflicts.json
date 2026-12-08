@@ -60,7 +60,7 @@
     {
       "id": "copy-db-ok",
       "re": "\\b(copy|sync|dump|restore)\\b[^.\\n]{0,30}\\b(database|db)\\b[^.\\n]{0,40}\\b(between machines|to the cluster|from prod)\\b[^.\\n]{0,40}\\b(without asking|freely|automatically)",
-      "rule": "E11",
+      "rule": "E28",
       "scopes": [
         "claude_md",
         "memory",
@@ -70,7 +70,7 @@
     {
       "id": "ci-runs-tests",
       "re": "\\b(rely on|wait for|let|leave (it )?to)\\b (the )?(ci|github actions|gh actions|actions workflow|status checks?)\\b[^.\\n]{0,30}\\b(tests?|checks?|gate)",
-      "rule": "E12",
+      "rule": "E07",
       "scopes": [
         "claude_md",
         "memory",

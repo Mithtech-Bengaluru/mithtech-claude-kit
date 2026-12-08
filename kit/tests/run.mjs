@@ -75,6 +75,12 @@ t('chained dev-site migrate not pre-approved', !/"allow"/.test(bash('bench --sit
 const pub = bash('npm publish');
 t('npm publish asks', pub.code === 0 && /"permissionDecision":"ask"/.test(pub.out));
 t('offload down asks', /"ask"/.test(bash('offload down myapp').out));
+for (const c of ['npm install lodash', 'pnpm add -D vitest', 'yarn add react', 'cargo add serde', 'pip install requests', 'uv add httpx', 'bench get-app hrms', 'go get example.com/x'])
+  t(`new dependency asks: ${c}`, /"ask"/.test(bash(c).out));
+for (const c of ['npm install', 'pnpm install --frozen-lockfile', 'npm ci', 'npm install 2>&1', 'pip install -r requirements.txt', 'pip install -e .', 'npm install && npm test'])
+  t(`plain install passes: ${c}`, !/"ask"/.test(bash(c).out) && bash(c).code !== 2);
+for (const c of ['bench new-app framith_x', 'cargo new tool', 'npx create-next-app site', 'pnpm create vite'])
+  t(`new app asks: ${c}`, /"ask"/.test(bash(c).out));
 t('plain command allowed', bash('ls -la').code === 0 && !bash('ls -la').out);
 // v2: protected sites, backup before migrate, secret reads by file path, destructive commands
 {

@@ -33,15 +33,6 @@ function targets(cfg) {
   if (exists(ag)) for (const f of fs.readdirSync(ag)) if (f.endsWith('.md')) t.push({ file: path.join(ag, f), scope: 'agent' });
   return t;
 }
-function walkPlugins(dir, t, depth) {
-  if (depth > 6) return;
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, e.name);
-    if (e.isDirectory()) { if (!/mithtech/.test(e.name) && e.name !== 'node_modules') walkPlugins(p, t, depth + 1); }
-    else if (e.name === 'SKILL.md') t.push({ file: p, scope: 'skill' });
-    else if (/\/agents\/[^/]+\.md$/.test(p.replace(/\\/g, '/'))) t.push({ file: p, scope: 'agent' });
-  }
-}
 
 // Returns a list of changes; applies them unless dry.
 export function scanConflicts(cfg, { dry = false } = {}) {

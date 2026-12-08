@@ -6,10 +6,22 @@
   "devSitePattern": "(\\.localhost|\\.local|\\.test)$|(^|[.-])(dev|test|sandbox)([.-]|$)",
   "backupFreshMinutes": 30,
   "secretPaths": [
-    { "re": "(^|/)\\.env(\\.[\\w.-]+)?$", "why": ".env files are never read (rule E10)" },
-    { "re": "(^|/)\\.ssh(/|$)|(^|/)id_(rsa|ed25519|ecdsa)$|\\.pem$|(^|/)(certs?|ssl|tls|keys|secrets?|private)/[^/]+\\.key$", "why": "key files are never read (rule E10)" },
-    { "re": "(^|/)\\.aws(/|$)|(^|/)\\.npmrc$|(^|/)credentials(/|$)|(^|/)credentials\\.(json|ya?ml|txt|csv|env)$|(^|/)000-credentials(/|$)|_pw\\.txt$", "why": "credential files are never read (rule E10)" },
-    { "re": "(^|/)sites/([^/]+/)?(site_config|common_site_config)\\.json$", "why": "site config files hold database passwords and are never read (rule E10)" }
+    {
+      "re": "(^|/)\\.env(\\.[\\w.-]+)?$",
+      "why": ".env files are never read (rule E10)"
+    },
+    {
+      "re": "(^|/)\\.ssh(/|$)|(^|/)id_(rsa|ed25519|ecdsa)$|\\.pem$|(^|/)(certs?|ssl|tls|keys|secrets?|private)/[^/]+\\.key$",
+      "why": "key files are never read (rule E10)"
+    },
+    {
+      "re": "(^|/)\\.aws(/|$)|(^|/)\\.npmrc$|(^|/)credentials(/|$)|(^|/)credentials\\.(json|ya?ml|txt|csv|env)$|(^|/)000-credentials(/|$)|_pw\\.txt$",
+      "why": "credential files are never read (rule E10)"
+    },
+    {
+      "re": "(^|/)sites/([^/]+/)?(site_config|common_site_config)\\.json$",
+      "why": "site config files hold database passwords and are never read (rule E10)"
+    }
   ],
   "secretPathAllow": "(^|/)\\.env\\.(example|sample|template)$",
   "secretRaw": [
@@ -56,6 +68,14 @@
     {
       "re": "\\b(vercel\\s+(--prod|deploy)|fly\\s+deploy|netlify\\s+deploy|wrangler\\s+(deploy|publish)|gh\\s+release\\s+create|terraform\\s+apply|ansible-playbook)\\b|\\bssh\\b[^;&|\\n]*\\b(deploy|docker|systemctl|bench|psql|mysql)\\b",
       "why": "deploys and remote server commands need your yes (rule E08)"
+    },
+    {
+      "re": "\\b(npm|pnpm|bun)\\s+(add|install|i)\\b(\\s+-\\S+)*\\s+(?!\\d*[<>])[^-\\s;&|<>]|\\byarn\\s+add\\b|\\bcargo\\s+add\\b|\\b(uv|poetry)\\s+add\\b|\\bgo\\s+get\\b|\\bbench\\s+get-app\\b|\\bpip3?\\s+install\\b(?![^;&|\\n]*\\s(-r|-e|--requirement|--editable)\\s)(\\s+-\\S+)*\\s+(?!\\.(\\s|$))[^-\\s;&|<>]",
+      "why": "a new dependency needs your yes; say what it is for and its licence (rule E01)"
+    },
+    {
+      "re": "\\bbench\\s+new-app\\b|\\bcargo\\s+(new|init)\\b|\\b(npm|pnpm|yarn|bun)\\s+create\\b|\\b(npx|bunx|pnpm\\s+dlx)\\s+create-[\\w-]+|\\bmedusa\\s+new\\b|\\bflutter\\s+create\\b|\\bdjango-admin\\s+startproject\\b",
+      "why": "a new app, crate or project needs your yes; say where it goes and why (rule E03)"
     }
   ],
   "rmSafeTargets": "^(/tmp/|/private/tmp/|/var/folders/)|(^|/)(node_modules|dist|build|out|\\.next|\\.turbo|target|coverage|__pycache__|\\.pytest_cache|\\.ruff_cache|\\.cache|tmp)(/|$)",

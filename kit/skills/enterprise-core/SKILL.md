@@ -16,10 +16,9 @@ Set `Floor: money|permissions|production|contracts` on these tasks, and route le
 - B05: Write the document and its outbox row in one transaction.
 - B06: Put idempotency keys on every command and webhook. Retry with backoff, then send failures to a dead-letter queue.
 - B07: Version offline sync and test its conflict rules.
-- B08: Keep migrations compatible with the previous release. Make every data change safe to run twice. Rehearse it on a copy of production data.
+- B08: Keep migrations compatible with the previous release. Make every data change safe to run twice. Rehearse it on a copy of production data, never on a protected site (E28).
 - B09: Mask personal data in logs.
 - B10: Never run a database query inside a loop over records. Paginate every list endpoint.
-- B11: Add a regression test for every bug you fix.
 - B12: Calculate Indian tax only with India Compliance. When Medusa connects to ERPNext, ERPNext owns invoices and tax; Medusa never recalculates statutory tax.
 <!-- kit-rules:enterprise:end -->
 
