@@ -42,7 +42,7 @@ function ensureLocalConfig() {
   const next = {
     _doc: 'Per-machine kit config. Never committed. Holds machine-specific names (dev sites, customer apps, production patterns).',
     codingRoot, machine: val('--machine') || cfg.machine || os.hostname().split('.')[0].replace(/[^\w.-]/g, '-'),
-    maxParallel: cfg.maxParallel ?? 3, modelRemap: cfg.modelRemap || {}, models: cfg.models || {},
+    maxParallel: cfg.maxParallel ?? 0, heavySlots: cfg.heavySlots ?? 2, minFreeGB: cfg.minFreeGB ?? 60, leanWorkers: cfg.leanWorkers ?? true, modelRemap: cfg.modelRemap || {}, models: cfg.models || {},
     kitPath: REPO, os: process.platform, claudeDir: CLAUDE_DIR,
     devSites: cfg.devSites || [], customerApps: cfg.customerApps || {}, prodPatterns: cfg.prodPatterns || [],
     ownGitOwners: cfg.ownGitOwners || [], privateNames: cfg.privateNames || [], projects: cfg.projects || [],

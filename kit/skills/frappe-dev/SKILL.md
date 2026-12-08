@@ -45,15 +45,15 @@ Apply rules E03, F03, F19 and F12. The customer app name comes from the local co
 
 ## Gotchas (from lessons; maintain.mjs adds here)
 <!-- kit-lessons:frappe:start -->
-- FG07: Follow `amended_from` in submit hooks, or block amending system-made documents. Cancel-then-Amend gives the document a new name.
-- FG08: Take the row lock first in the transaction, or read balances with locking reads. After a plain read, MariaDB keeps the old snapshot.
-- FG09: Load the same app checkout for every bench call on a site. Clear the site cache after a call that did not. Redis caches the module map per site.
-- FG10: Rename an app in this order: add the new package beside the old one, switch the dependents, rename each site, migrate, remove the old package. Rehearse it on a throwaway site with its own apps file.
-- FG11: Read dict hooks per app in install order; Frappe merges them into lists of values. In hook tests, assert on the doctype keys and add a positive control.
-- FG12: Fill the item-wise rates JSON for every item when a script sets a Bill of Entry IGST row to Actual. India Compliance rejects an empty JSON.
-- FG13: Wrap the ERPNext test bootstrap to relax only the India Compliance checks it fails: zero-rate template, no HSN, non-GST state. Load test data once on the baseline site.
-- FG14: Translate labels at request time only. A translation at module import freezes the first request's language in each worker.
-- FG15: Put the nvm Node 24 folder first on PATH before get-app or build on a server. A non-interactive ssh shell picks the system Node.
-- FG16: Patch shared dicts once in the main thread, around the worker threads. mock.patch.dict inside a thread leaks the patched value.
-- More: 6 older lessons in `reference.md` in this skill folder (FG01, FG02, FG03, FG04, FG05, FG06). Read it when the task touches them.
+- FG61: Set the site host name to the origin the browser uses and restart the serve process, which caches site config. Signed file links built from the site host name pointed at the wrong port behind the preview pane, so the browser sent no session cookie and images failed.
+- FG62: Create custom fields after commit or in a patch/after_migrate, never inside a save. Custom Field creation in a doc's on_update runs DDL, which commits mid-transaction and leaks test rows into the shared site.
+- FG63: Check pages read-only first, copy the system files, then start once read-only with force recovery, dump everything and reload. A torn redo log after the external drive drops mid-write stops InnoDB recovery even when every data page passes its checksum.
+- FG64: Gate on a fresh copy of the prepared test site. Copy scripts must carry the encryption key. Rehearse setups on their own copy. Frappe tests on a site copy that holds setup-rehearsal data or lacks the encryption key give dozens of false failures.
+- FG65: List each app's frontend compile step in its gate. Frappe asset compiling skips Vite frontends that lack a root script. After merging SPA work, compile the frontend and check the page date.
+- FG66: Version Desk assets by content, and let captures wait until the network is idle. A Desk asset version tied only to the app version keeps edited CSS cached, so screenshots show old styles.
+- FG67: Fetch assets.json with cache: no-cache (ETag revalidation) in any custom bundle loader. Frappe nginx serves /assets/assets.json with a one-year Cache-Control, so a client that fetches it gets stale bundle names after a deploy.
+- FG68: Restore the symlink before the merge, re-link it after, and copy the private package folder over from the Mac. A tracked dependency-folder symlink to a Mac path blocks git merge on the server, and private registry packages cannot install there.
+- FG69: Read dict hooks as one merged dict, unwrap list values, and test hook readers with the real Frappe loader over fake apps. Frappe merges dict-shaped app hooks into one dict and wraps each scalar value in a list. Tests that fake the hook reader hide this.
+- FG70: Moved the fields into the fixture and ran the healthcheck locally before redeploying. Ship new Custom Fields in the app fixture and keep schema writes in installer modules, or a site healthcheck can fail after deploy.
+- More: 60 older lessons in `reference.md` in this skill folder (FG01, FG02, FG03, FG04, FG05, FG06, FG07, FG08, FG09, FG10, FG11, FG12, FG13, FG14, FG15, FG16, FG17, FG18, FG19, FG20, FG21, FG22, FG23, FG24, FG25, FG26, FG27, FG28, FG29, FG30, FG31, FG32, FG33, FG34, FG35, FG36, FG37, FG38, FG39, FG40, FG41, FG42, FG43, FG44, FG45, FG46, FG47, FG48, FG49, FG50, FG51, FG52, FG53, FG54, FG55, FG56, FG57, FG58, FG59, FG60). Read it when the task touches them.
 <!-- kit-lessons:frappe:end -->

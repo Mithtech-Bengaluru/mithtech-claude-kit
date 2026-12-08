@@ -68,7 +68,7 @@
       "rules": [
         {
           "id": "E14",
-          "text": "An M or L task that adds or changes a screen needs three approvals in order: wireframe, software flow (states, roles, errors, empty, loading), then a UI review of the built screen against TonalDepth with screenshots. An S fix to a screen needs only before and after screenshots.",
+          "text": "Every task that adds or changes a screen needs three approvals in order: wireframe, software flow (Mermaid: screens, actions, states, roles, errors, empty, loading), then a UI review against TonalDepth (layout, accessibility, light and dark, mobile) with screenshots. Build only after all three. For an S task, ask the user first: all three approvals (Recommended) or before and after screenshots only. Default to all three. A screen change re-opens only the affected approval.",
           "why": "A screen built before its flow is agreed gets rebuilt."
         },
         {
@@ -361,6 +361,75 @@
       ]
     },
     {
+      "id": "parallel",
+      "title": "Parallel work",
+      "skill": "orchestrate",
+      "rules": [
+        {
+          "id": "P01",
+          "text": "Run full gates, Rust builds and full test suites inside a machine-wide heavy slot: `node <kit>/scripts/slot.mjs run --label <unit> -- <command>` (`gate.mjs` takes one itself). Wait on lock files only, never on a process-name search.",
+          "why": "Many parallel sessions running full suites pushed load past 400 and twice crashed the database on its external drive.",
+          "check": "gate.mjs and slot.mjs (heavySlots in the local config, default 2)"
+        },
+        {
+          "id": "P02",
+          "text": "Give each worktree its own build folder with capped build jobs. Delete a unit's build output as soon as it merges (`node <kit>/scripts/worker.mjs <slug> <unit> --merged`), before the close gate.",
+          "why": "Shared build folders made builds link another branch's crate; separate 16 GB build folders filled the disk and killed every gate.",
+          "check": "worker.mjs sets CARGO_TARGET_DIR and CARGO_BUILD_JOBS"
+        },
+        {
+          "id": "P03",
+          "text": "Start no unit when the drive has less than `minFreeGB` free (default 60); free merged units' build output first.",
+          "why": "A full disk stops every gate and session at once.",
+          "check": "worker.mjs"
+        },
+        {
+          "id": "P04",
+          "text": "Give each program its own test site. Run release gates on a fresh private copy, and let tests count only the rows they create. Migrate a shared dev site only from the bench checkout.",
+          "why": "Sessions sharing one site undid each other's rows and failed each other's gates.",
+          "check": "programs.mjs register refuses a site another live program holds"
+        },
+        {
+          "id": "P05",
+          "text": "Never start a second session for one unit. After a failed start, fix the cause and wait. Count deleted files before every merge.",
+          "why": "A duplicate worker deleted 182 tracked files on the work branch.",
+          "check": "worker.mjs refuses a unit that is already running"
+        },
+        {
+          "id": "P06",
+          "text": "Stop only processes you started, by process id or your own port, never by name pattern. Give coordinator scripts unique names; workers keep scripts and temp files in their own worktree.",
+          "why": "Kill patterns stopped sibling sessions' browsers and jobs, and a worker overwrote the coordinator's gate script."
+        },
+        {
+          "id": "P07",
+          "text": "When several programs run at once, one director session starts one coordinator per program and registers it (`node <kit>/scripts/programs.mjs register`). Only the user or the director briefs a coordinator. A coordinator briefs only its own workers; side chats hand over instead of briefing.",
+          "why": "A side chat re-tasked a session the coordinator also briefed, and two sessions set up the same production site."
+        },
+        {
+          "id": "P08",
+          "text": "Give every shared resource (shared site or stack, design system, production site, shared contract) one owning program: `node <kit>/scripts/programs.mjs claim <resource> --program <slug>`. Only the owner's coordinator writes to it or briefs a production writer.",
+          "why": "Parallel programs shipping layers on one shared stack reverted each other.",
+          "check": "programs.mjs claim refuses a resource another live program owns"
+        },
+        {
+          "id": "P09",
+          "text": "Merge one unit at a time, then run the full gate once the whole batch is merged. Checkers read diffs and test in the unit's own worktree, never switching branches in a shared checkout.",
+          "why": "Units that pass their own gates break each other at merge, and a checker switched branches under other sessions."
+        },
+        {
+          "id": "P10",
+          "text": "Workers commit early, run the final gate in the foreground before ending a turn, and resume their own session after a token cap. Headless workers start lean, without MCP servers.",
+          "why": "Workers spent up to 1.2M tokens and committed nothing; background gates finished after the worker stopped; fixed start-up context was 58 percent of one program's tokens.",
+          "check": "worker.mjs (leanWorkers, default on)"
+        },
+        {
+          "id": "P11",
+          "text": "Estimate a cross-cutting rebuild at three times a feature unit and split it in two. Before reviewing a resumed unit, check each brief item against the diff.",
+          "why": "A cross-cutting unit estimated at 110k tokens took 350k, and a paused unit looked finished from its history."
+        }
+      ]
+    },
+    {
       "id": "rust",
       "title": "Rust",
       "skill": "rust-dev",
@@ -649,6 +718,867 @@
       "text": "Start local test servers with an allow-list of env vars, such as the database URL and app secret. A full env file can reach real ERP, push and mail services.",
       "source": "inbox",
       "added": "2026-11-17"
+    },
+    {
+      "id": "RG03",
+      "stack": "rust",
+      "text": "Canonicalise the peer address before the loopback check. Bind network admin to a password that never leaves the server, plus a cookie tied to the session. A loopback check misses IPv4-mapped peers on a dual-stack listener, and PINs replicated to devices are not a safe network admin credential.",
+      "source": "merqPOS",
+      "added": "2026-11-19"
+    },
+    {
+      "id": "OG01",
+      "stack": "other",
+      "text": "Give the hook an off switch (MITHTECH_NO_BACKGROUND) and set it in the test env. Remove the temp folder on every exit path. A test that runs a hook must switch off the detached children the hook starts. They outlive the test and refill its deleted temp folder (about 1 GB a run here).",
+      "source": "setupClaude",
+      "added": "2026-11-19"
+    },
+    {
+      "id": "RG04",
+      "stack": "rust",
+      "text": "Route, floor and program names sit on separate lines with no trailing punctuation. The routing guard does not accept a route name followed by a full stop on the same line.",
+      "source": "polemarch_tradeterminal",
+      "added": "2026-11-19"
+    },
+    {
+      "id": "RG05",
+      "stack": "rust",
+      "text": "Name only existing folders as members. Mark folders that later units create as excluded. A Rust workspace member pattern that matches no folder is read as a literal path, and every build fails until that folder exists.",
+      "source": "Holisto-IEP",
+      "added": "2026-11-19"
+    },
+    {
+      "id": "RG06",
+      "stack": "rust",
+      "text": "Keep com.sun.jna.** and uniffi.** in proguard-rules.pro. Set cdylib_name to the Tauri lib and re-export scaffolding. Tauri Android release: R8 strips JNA, so UniFFI Kotlin fails with UnsatisfiedLinkError. tauri-android needs compileSdk 36+.",
+      "source": "ergon",
+      "added": "2026-11-20"
+    },
+    {
+      "id": "NG09",
+      "stack": "nextjs",
+      "text": "Fix design-system faults in core as tokens, publish a new version, then remove the local patch from the consumer. A design fault found in one consumer (a pale dark field border) was first patched locally, so every other consumer kept the fault.",
+      "source": "tonaldepth",
+      "added": "2026-11-21"
+    },
+    {
+      "id": "NG10",
+      "stack": "nextjs",
+      "text": "Place a zero-specificity reset for controls inside a field wrap after the global ring rule, and pin it with a contract test. Fields showed two focus rings: the wrap ring on focus-within plus the global focus-visible ring on the bare input.",
+      "source": "tonaldepth",
+      "added": "2026-11-21"
+    },
+    {
+      "id": "NG11",
+      "stack": "nextjs",
+      "text": "Build consumers only from the published packages at an exact version, and vendor a snapshot only with a version file and checksums. Consumers and mockups that copied TonalDepth CSS or read files from a checkout drifted from the published packages.",
+      "source": "tonaldepth",
+      "added": "2026-11-21"
+    },
+    {
+      "id": "NG12",
+      "stack": "nextjs",
+      "text": "Give every state of a shadow ladder the same layer order and count, and fill unused slots with zero-alpha layers, never none. Shadow tokens with different layer counts snap instead of animating between rest, hover and press.",
+      "source": "tonaldepth",
+      "added": "2026-11-21"
+    },
+    {
+      "id": "NG13",
+      "stack": "nextjs",
+      "text": "Keep a design-system repo to the system and its changelog, and keep program and consumer state outside it. The design-system repo collected consumer audits, briefs and prompts that named other projects.",
+      "source": "tonaldepth",
+      "added": "2026-11-21"
+    },
+    {
+      "id": "OG02",
+      "stack": "other",
+      "text": "Turn off window occlusion detection in the test host app. A hidden WKWebView window pauses animation frames, so webview benchmarks read no frames.",
+      "source": "ergon",
+      "added": "2026-11-21"
+    },
+    {
+      "id": "OG03",
+      "stack": "other",
+      "text": "Use them in shadows only, and add a test that rejects them as a background. TonalDepth depth tokens named row, raised and inset hold shadow values, not colours.",
+      "source": "ergon",
+      "added": "2026-11-21"
+    },
+    {
+      "id": "RG07",
+      "stack": "rust",
+      "text": "Remove addresses with a plain remove patch and read the identity back, read credentials from the admin identity, and accept challenges up to eight kibibytes. Ory Kratos v26 refuses the JSON Patch test operation, its session lookup carries no credentials, and Ory Hydra v26 challenges are about two kilobytes long.",
+      "source": "ergon",
+      "added": "2026-11-21"
+    },
+    {
+      "id": "NG14",
+      "stack": "nextjs",
+      "text": "Put the webkit-prefixed backdrop-filter first in every component stylesheet. Lightningcss in a Vite build drops an unprefixed backdrop-filter that comes before its webkit twin, so blurred scrims render flat.",
+      "source": "tonaldepth",
+      "added": "2026-11-24"
+    },
+    {
+      "id": "OG04",
+      "stack": "other",
+      "text": "Drive hover and press with real Input mouse events, focus after a real key press, hold the button through the screenshot and crop the whole cell. Headless CDP forcePseudoState on an inner element does not give its ancestors hover or focus-within, so visual QA crops miss wrapper rings and states.",
+      "source": "tonaldepth",
+      "added": "2026-11-24"
+    },
+    {
+      "id": "FG17",
+      "stack": "frappe",
+      "text": "Look for a missing ready line in the error log, force-stop the hung server, let launchd restart it, then re-run tests after Redis returns. MariaDB can hang in replica init before signals work: it holds file locks, never handshakes, and launchd loops failed duplicates.",
+      "source": "frappe16",
+      "added": "2026-11-24"
+    },
+    {
+      "id": "OG05",
+      "stack": "other",
+      "text": "Compress float WAV masters with WavPack and integer WAVs with FLAC. Delete a WAV only when the decoded sample digests match. FLAC cannot store 32-bit float audio exactly, so float WAV masters fail a lossless check after FLAC conversion.",
+      "source": "flowmentor",
+      "added": "2026-11-24"
+    },
+    {
+      "id": "NG15",
+      "stack": "nextjs",
+      "text": "Delete .next/types and .next/dev/types before the typecheck that follows a merge which removes routes. After a unit deletes routes, tsc fails on stale .next/types and .next/dev/types that still import the removed pages.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-24"
+    },
+    {
+      "id": "NG16",
+      "stack": "nextjs",
+      "text": "When remapping content ids, compare step counts and labels per page and show a screenshot before merging. Swapping a short demo for a longer one broke a layout sized for few steps and put a journey under the wrong label.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-24"
+    },
+    {
+      "id": "FG18",
+      "stack": "frappe",
+      "text": "Re-check content in a doc_events validate hook, as well as in has_permission. A DocShare grants access after the has_permission hooks run, so a hook cannot narrow it.",
+      "source": "flowmentor",
+      "added": "2026-11-24"
+    },
+    {
+      "id": "FG19",
+      "stack": "frappe",
+      "text": "Share a guest's own DocType with them, and edit custom DocTypes in the DocType form. Custom DocPerm rows never apply to DocType, and Customize Form refuses custom DocTypes.",
+      "source": "flowmentor",
+      "added": "2026-11-24"
+    },
+    {
+      "id": "FG20",
+      "stack": "frappe",
+      "text": "Make per-visitor DocTypes at sign-in. Migrate shared dev sites from one checkout. The Desk router learns DocTypes at page load. A bench migrate from a worktree deletes DocTypes held only by another branch.",
+      "source": "flowmentor",
+      "added": "2026-11-24"
+    },
+    {
+      "id": "NG17",
+      "stack": "nextjs",
+      "text": "When a form moves, close its old API route (410) and grep for callers first. Bots kept posting to a form API route after its page moved to another backend.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-25"
+    },
+    {
+      "id": "FG21",
+      "stack": "frappe",
+      "text": "Rehearsals render every public route (home links, catalogue, product, cart) on the migrated copy before the window. A server rehearsal that checked migrate and figures missed a storefront 500 caused by a removed upstream helper (commera beta.6).",
+      "source": "frappe16",
+      "added": "2026-11-25"
+    },
+    {
+      "id": "FG22",
+      "stack": "frappe",
+      "text": "Run the whole window as one server-side script, from maintenance on to maintenance off, after all prep and uploads are done. Turning maintenance mode on before a multi-step remote sequence left a production site offline for 8 hours when later steps did not run straight away.",
+      "source": "frappe16",
+      "added": "2026-11-25"
+    },
+    {
+      "id": "FG23",
+      "stack": "frappe",
+      "text": "Append with a leading newline and compare the app list with its saved copy before migrating. Appending an app name to the bench app list joined it to the last line, which had no newline, and broke the bench mid-window.",
+      "source": "frappe16",
+      "added": "2026-11-25"
+    },
+    {
+      "id": "NG18",
+      "stack": "nextjs",
+      "text": "Time key gaps by the key event timestamp and drop a split burst. Check every flaky-test fix for a product cause. A flaky scanner test hid a real bug: gaps timed at handler time split fast scans on a busy app and rang up the wrong item.",
+      "source": "merqPOS",
+      "added": "2026-11-25"
+    },
+    {
+      "id": "OG06",
+      "stack": "other",
+      "text": "Do every human step before maintenance starts, and put a time limit on maintenance with an automatic reopen. A rollout held seven sites in maintenance for 2.5 hours while it waited on a person to run one blocked step.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-25"
+    },
+    {
+      "id": "NG19",
+      "stack": "nextjs",
+      "text": "Opt React-owned rows out of the script. Load each phone screen many times and count page errors. A script that moves overflowing rows before React hydrates breaks hydration, only on phones and only on some loads.",
+      "source": "web-app",
+      "added": "2026-11-25"
+    },
+    {
+      "id": "FG24",
+      "stack": "frappe",
+      "text": "Make one landed cost voucher per receipt by hand with each line's duty, then compare with valuation rates. India Compliance voucher from Bill of Entry is wrong when one invoice has two Bills of Entry and receipts come from the invoice.",
+      "source": "FlowMentor",
+      "added": "2026-11-25"
+    },
+    {
+      "id": "OG07",
+      "stack": "other",
+      "text": "Before maintenance, remove manual steps and arm a server timer that rolls back and reopens without any session. A rollout held 7 sites in maintenance for hours while a hook-blocked step waited on a person.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-26"
+    },
+    {
+      "id": "FG25",
+      "stack": "frappe",
+      "text": "After each upgrade, switch that access off on every public site and prove from outside that it is gone. A Frappe upgrade can switch AI client access on, so anonymous demo visitors, who are desk users, gain it too.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-26"
+    },
+    {
+      "id": "NG20",
+      "stack": "nextjs",
+      "text": "Allow that single URL value in the wording guard with a comment, and test the link's parameters against an allow-list. LinkedIn's add-to-profile link needs a fixed task code that contains a banned word, so the wording guard flagged it and the unit split the string to dodge it.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-26"
+    },
+    {
+      "id": "FG26",
+      "stack": "frappe",
+      "text": "Return an explicit yes when no rule applies, and test record-level reads as the restricted user. A permission hook that returns nothing for no rule is read as a denial, so restricted users lose every record read.",
+      "source": "flowmentor",
+      "added": "2026-11-28"
+    },
+    {
+      "id": "FG27",
+      "stack": "frappe",
+      "text": "Before a gate, put each bench app copy at the tested version, rebuild, clear the cache and restart the worker. Branch tests miss background jobs: the bench worker runs the bench copy of the app, not the branch under test.",
+      "source": "flowmentor",
+      "added": "2026-11-28"
+    },
+    {
+      "id": "FG28",
+      "stack": "frappe",
+      "text": "Refuse a link to a parent the user may not edit, and only recalculate the parent when a child is cancelled. Hooks that copy a child into its parent let a user write into a parent they cannot edit, even on cancel.",
+      "source": "framith_tradedeal",
+      "added": "2026-11-28"
+    },
+    {
+      "id": "NG21",
+      "stack": "nextjs",
+      "text": "After a dependency upgrade, delete the Next build folder and build with content in the database before reporting a pass. A passing Next build can hide broken pages: cached empty database results from an earlier build skip their prerender.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-28"
+    },
+    {
+      "id": "FG29",
+      "stack": "frappe",
+      "text": "run-tests under env -u for the URL and secret vars passes the affected tests. Container env vars win over site_config, so a rehearsal stack's URL, secret and release vars cause false unit test failures.",
+      "source": "flowmentor",
+      "added": "2026-11-28"
+    },
+    {
+      "id": "RG08",
+      "stack": "rust",
+      "text": "Take the Java VM from the main webview JNI handle after the window exists, then open the vault with it. A Tauri Android keystore adapter needs the app Java VM, and crates that forbid unsafe code cannot build one from a raw pointer.",
+      "source": "ergon",
+      "added": "2026-11-28"
+    },
+    {
+      "id": "FG30",
+      "stack": "frappe",
+      "text": "Lift the cap inside the test or scope the query to the test's own records. Leftover rows on a shared test site push new records past capped lists and oldest-first sweeps, failing unrelated tests.",
+      "source": "framith_amc_service",
+      "added": "2026-11-28"
+    },
+    {
+      "id": "RG09",
+      "stack": "rust",
+      "text": "Write every grant in both the brief owns block and the units table, and make coordinator brief edits on the work branch before merging it into the unit branch. A worker's owned-file list comes from the brief's owns block, so a grant written only in the units table never reaches the guard hook and the worker is blocked.",
+      "source": "Nexus",
+      "added": "2026-11-28"
+    },
+    {
+      "id": "FG31",
+      "stack": "frappe",
+      "text": "Before a release, check the live ref is an ancestor of the release branch. A guest-facing release must start from the live branch, or it silently removes journeys that are live today.",
+      "source": "FlowMentor",
+      "added": "2026-11-29"
+    },
+    {
+      "id": "FG32",
+      "stack": "frappe",
+      "text": "Rehearse every demo release on a copy of live data with the live apps before switching. Apps on the live demo changed new user roles in ways the test bench never showed.",
+      "source": "FlowMentor",
+      "added": "2026-11-29"
+    },
+    {
+      "id": "RG10",
+      "stack": "rust",
+      "text": "Check every new screen in a real browser early. A circular UI import can pass unit tests but blank the app in a real browser.",
+      "source": "merqPOS",
+      "added": "2026-11-30"
+    },
+    {
+      "id": "RG11",
+      "stack": "rust",
+      "text": "Give poll-until-caught-up test helpers a 60 s budget and run the gate with RUST_TEST_THREADS=2 under load. Outbox-consumer catch-up loops in DB tests timed out at 10 s when other benches loaded the Mac (load ~9).",
+      "source": "FieldOps",
+      "added": "2026-11-30"
+    },
+    {
+      "id": "FG33",
+      "stack": "frappe",
+      "text": "After scoping rows, call each whitelisted read as a second user with the first user's ids, and check record permission inside each method. Row permission hooks do not narrow a whitelisted method that checks only a role and reads unfiltered. Tests of lists and forms miss that leak.",
+      "source": "flowmentor",
+      "added": "2026-11-30"
+    },
+    {
+      "id": "FG34",
+      "stack": "frappe",
+      "text": "Probe every method that takes a record name, writes included, as a second user with commits and mail blocked, then roll back. Whitelisted writes that check only a role can change any record. Probing reads alone missed calls that end or edit another user's contract.",
+      "source": "framith_amc_service",
+      "added": "2026-12-01"
+    },
+    {
+      "id": "FG35",
+      "stack": "frappe",
+      "text": "Repeat the second-user probe in the rehearsal on copies of production data, including standard inserts that link to the first user's records. A permission probe on a bench site passed a call that production-like data allowed. The leak showed only in the release rehearsal.",
+      "source": "flowmentor",
+      "added": "2026-12-01"
+    },
+    {
+      "id": "FG36",
+      "stack": "frappe",
+      "text": "Check Link and Dynamic Link targets on save, and test a standard insert as a second user. Scope hooks limit reads only: a user's own record could still link to another user's.",
+      "source": "flowmentor",
+      "added": "2026-12-01"
+    },
+    {
+      "id": "FG37",
+      "stack": "frappe",
+      "text": "Compare the live site config with the last rehearsal, and set test limits on the throwaway copy only. A copied site inherits live rate limits, so an end to end test from one address can fail part way.",
+      "source": "Mithtech-payload",
+      "added": "2026-12-01"
+    },
+    {
+      "id": "RG12",
+      "stack": "rust",
+      "text": "Let only the provider end a refund, and look up again any order whose reply was lost. A refund that expires by the clock lets a till refund twice when the provider is slow or its answer is lost.",
+      "source": "merqPOS",
+      "added": "2026-12-01"
+    },
+    {
+      "id": "EG05",
+      "stack": "enterprise",
+      "text": "Read how the client resends rows before you refuse or defer, and test one document per push. A server rule tying a synced row to its document must handle the row arriving first, or the row is lost or loops.",
+      "source": "merqPOS",
+      "added": "2026-12-02"
+    },
+    {
+      "id": "RG13",
+      "stack": "rust",
+      "text": "Reach every test state only through the real install and start path, and have verifiers compare each setup step with production. Integration tests set a keychain by hand and claimed to match production, hiding that a paired device never joined.",
+      "source": "Nexus",
+      "added": "2026-12-02"
+    },
+    {
+      "id": "RG14",
+      "stack": "rust",
+      "text": "Build such test inputs on a temporary folder, and never read sibling folders of the crate. A test that reads repo files outside its own crate failed when the gate tested each crate alone in a copy.",
+      "source": "Nexus",
+      "added": "2026-12-03"
+    },
+    {
+      "id": "RG15",
+      "stack": "rust",
+      "text": "Track which records arrived and count a missing link as hidden unless a purge marker exists. Fail closed on a synced link not seen yet, but tell not arrived apart from purged, or a purged harmless record hides all that link to it.",
+      "source": "ergon",
+      "added": "2026-12-04"
+    },
+    {
+      "id": "EG06",
+      "stack": "enterprise",
+      "text": "Test a parent delete that cascades children and assert the bump on each PostgreSQL major in use. Bump parent versions from child tables in BEFORE row triggers when row security is forced. Cascades write children as the owner, and AFTER triggers miss.",
+      "source": "ergon",
+      "added": "2026-12-04"
+    },
+    {
+      "id": "RG16",
+      "stack": "rust",
+      "text": "Compile each compile-fail block once as a plain doctest and confirm it fails with only the named error. Stable rustdoc ignores the error code on a compile-fail doctest, so a block can fail for an unrelated reason and still pass.",
+      "source": "ergon",
+      "added": "2026-12-04"
+    },
+    {
+      "id": "NG22",
+      "stack": "nextjs",
+      "text": "Set test.execArgv --no-experimental-webstorage and test.server.deps.inline for @mithtech-bengaluru. Vitest on Node 26 shadows jsdom localStorage and fails TonalDepth extensionless ESM imports.",
+      "source": "Holisto-IEP",
+      "added": "2026-12-05"
+    },
+    {
+      "id": "NG23",
+      "stack": "nextjs",
+      "text": "Add td-root to the body class and use the filled variant for the one primary action per page. TonalDepth styles text and links only under a td-root ancestor, and its papaya button is the filled variant, not primary.",
+      "source": "Holisto-IEP",
+      "added": "2026-12-05"
+    },
+    {
+      "id": "RG17",
+      "stack": "rust",
+      "text": "Silence the deprecation lint on each calling statement, with an expectation so it warns when rustls lifts it. The newest rustls release marks its ring provider deprecated, so a crate that needs that release breaks lint gates at every ring call site.",
+      "source": "merqPOS",
+      "added": "2026-12-06"
+    },
+    {
+      "id": "NG24",
+      "stack": "nextjs",
+      "text": "Build type-coloured pills from the core badge plus the soft and soft-text tokens, and check colours on the built page, not in the component. On mith.tech the TonalDepth React Badge brand and accent variants render neutral, because site sheets restyle those badge classes inside main.",
+      "source": "Mithtech-payload",
+      "added": "2026-12-06"
+    },
+    {
+      "id": "FG38",
+      "stack": "frappe",
+      "text": "Pipe a one-line runner that calls exec on the script file with a fresh globals dict. Piping a multi-line script into the bench console breaks function bodies at blank lines.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-17"
+    },
+    {
+      "id": "FG39",
+      "stack": "frappe",
+      "text": "Create interview types with their skills first, then link each interview to a type. In Frappe HR version sixteen, interview rounds are gone. Each interview links to an interview type with expected skills.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-17"
+    },
+    {
+      "id": "FG40",
+      "stack": "frappe",
+      "text": "Turn on provident fund and professional tax for the company, and set the employment state on each salary assignment. India Payroll computes provident fund and professional tax itself. Both stay zero until its statutory settings are on.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-17"
+    },
+    {
+      "id": "FG41",
+      "stack": "frappe",
+      "text": "Build documents that controllers treat as new with frappe.new_doc(doctype) then update(), not frappe.get_doc(dict). Frappe.get_doc(dict).is_new() is False (no __islocal), so HRMS Appraisal put KRAs in the wrong table and scored 0.",
+      "source": "FlowMentor",
+      "added": "2026-11-17"
+    },
+    {
+      "id": "FG42",
+      "stack": "frappe",
+      "text": "Play every new FlowMentor journey in a browser before calling it done, and pass start records as a doctype and name pair rather than a document. Server-side journey smoke passed while the browser failed: client mandatory checks on child rows and website route fields only show in the Desk.",
+      "source": "FlowMentor",
+      "added": "2026-11-17"
+    },
+    {
+      "id": "OG08",
+      "stack": "other",
+      "text": "Pin the image tag literally in compose after an upgrade, and check the resolved images before you recreate. A stale TAG value in a server env file overrode the compose default and rolled Twenty back after a stepped upgrade.",
+      "source": "000-docker",
+      "added": "2026-11-17"
+    },
+    {
+      "id": "OG09",
+      "stack": "other",
+      "text": "Remove test temp dirs with rmSync maxRetries and retryDelay. Kit test cleanup failed about half the runs with ENOTEMPTY because detached hook children still wrote into the temp dir.",
+      "source": "setupClaude",
+      "added": "2026-11-18"
+    },
+    {
+      "id": "FG43",
+      "stack": "frappe",
+      "text": "Use the bench env python (frappe16/env/bin/python) for compile or lint checks. System python3 cannot compile framith apps: they use Python 3.14 unparenthesized except clauses (PEP 758).",
+      "source": "frappe16/apps",
+      "added": "2026-11-18"
+    },
+    {
+      "id": "OG10",
+      "stack": "other",
+      "text": "Owner rule: save every brag or promo video in the coding root folder 000.Video, one subfolder per repo, never inside a repo. Brag and promo videos were saved inside project folders as untracked promo_video folders, up to 369 MB per repo.",
+      "source": "two-macs",
+      "added": "2026-11-18"
+    },
+    {
+      "id": "OG11",
+      "stack": "other",
+      "text": "Make ship run 'git remote set-head origin -a' and check that the registry main exists on origin before it diffs. A stale local origin/HEAD (or a wrong registry main) made git ship diff against the wrong base and say 'nothing to ship'.",
+      "source": "setupClaude",
+      "added": "2026-11-19"
+    },
+    {
+      "id": "OG12",
+      "stack": "other",
+      "text": "Add registry tombstones: register skips a path marked deleted until a user clears it. A deleted repo came back in repos.json because the other Mac still had the folder and its hourly register re-added it.",
+      "source": "setupClaude",
+      "added": "2026-11-19"
+    },
+    {
+      "id": "OG13",
+      "stack": "other",
+      "text": "Make writeRegistry throw unless the path ends in repos.json. WriteRegistry was called with the shared folder instead of the file and wrote a tmp file in the Syncthing root.",
+      "source": "setupClaude",
+      "added": "2026-11-19"
+    },
+    {
+      "id": "OG14",
+      "stack": "other",
+      "text": "Fixed in kit PR 21: ship now names the origin repository on every pull request call. Ship opened pull requests on the upstream fork when a repo had a second remote named upstream.",
+      "source": "setupClaude",
+      "added": "2026-11-19"
+    },
+    {
+      "id": "OG15",
+      "stack": "other",
+      "text": "Fixed in kit PR 21: ship now matches only real Syncthing conflict copies. Ship refused a repo because an ordinary file name contained the words sync conflict.",
+      "source": "setupClaude",
+      "added": "2026-11-19"
+    },
+    {
+      "id": "OG16",
+      "stack": "other",
+      "text": "Sort branch diffs into junk and real work first. Back up and drop branches that hold only junk before anyone reviews them. Most branches the other Mac pushed after the freeze held only Syncthing temp files, caches and build output.",
+      "source": "setupClaude",
+      "added": "2026-11-19"
+    },
+    {
+      "id": "OG17",
+      "stack": "other",
+      "text": "Verify each upload by hash and store any file that changes in base64 form. Infisical trims trailing newlines from secret values, so whole-file secrets may not round-trip.",
+      "source": "000-docker",
+      "added": "2026-11-19"
+    },
+    {
+      "id": "NG25",
+      "stack": "nextjs",
+      "text": "End camera-only modes at every entry point that takes the camera. Test by clicking the real buttons in sequence, not debug hooks. A camera-only 3D view mode stayed on when a ride or journey took the camera. Two cameras fought and the scene drew from inside the planet.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-21"
+    },
+    {
+      "id": "OG18",
+      "stack": "other",
+      "text": "Build and run the linter with the same Go version that CI uses. An older Go linter release cannot read packages built by a newer Go release, so lint fails on typecheck.",
+      "source": "whatomate",
+      "added": "2026-11-21"
+    },
+    {
+      "id": "NG26",
+      "stack": "nextjs",
+      "text": "Measure every element's right edge against the viewport, give single-column grids a shrinkable track, and paint all sections before full-page shots. A page-level overflow check can pass while one grid column spills past a phone viewport, and lazily painted sections screenshot blank.",
+      "source": "Splendx",
+      "added": "2026-11-21"
+    },
+    {
+      "id": "OG19",
+      "stack": "other",
+      "text": "Derive arc flags from the arc centre in code, and check each glyph change with a silhouette IoU against the source. Hard-coded SVG arc flags can pick the mirror circle when the span nears 180 degrees and silently bloat a shape.",
+      "source": "creatives",
+      "added": "2026-11-29"
+    },
+    {
+      "id": "OG20",
+      "stack": "other",
+      "text": "Compare costs with switches flipped on one page, repeated and interleaved, and treat build-to-build timings under load as unproven. On a shared machine, timings taken from separate page loads differed two to three times, which led a bisect to blame the wrong merge.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-29"
+    },
+    {
+      "id": "OG21",
+      "stack": "other",
+      "text": "Pause shadow updates when the camera is beyond the shadow fade. Count shadow draws in each view, since counts stay exact under load. A shadow pass kept drawing never-culled objects in views with no visible shadow, and cost more GPU time than the shadow sampling.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-29"
+    },
+    {
+      "id": "FG44",
+      "stack": "frappe",
+      "text": "Clear at once and again after commit or rollback, and do not read or store the shared copy in the request that holds the uncommitted write. Clearing a shared Redis cache inside an open transaction lets another worker rebuild it from the old committed rows and keep it with no expiry.",
+      "source": "framith_flowengine",
+      "added": "2026-11-29"
+    },
+    {
+      "id": "FG45",
+      "stack": "frappe",
+      "text": "Claim unsorted, loop until a page is empty, flag rows by primary key, use one transaction per page and retry on a deadlock. On MariaDB 11.8 a sorted, limited claim that skips locked rows can return fewer rows than are free, so a short page is not the end of the queue.",
+      "source": "framith_flowengine",
+      "added": "2026-11-29"
+    },
+    {
+      "id": "FG46",
+      "stack": "frappe",
+      "text": "End the open transaction before changing the isolation level, and claim rows inside a fresh read. In a background job, changing the isolation level has no effect once the job has read anything, and later locking reads fail.",
+      "source": "framith_flowengine",
+      "added": "2026-11-29"
+    },
+    {
+      "id": "NG27",
+      "stack": "nextjs",
+      "text": "Read the provider error body first. Trim the key, check its format, fall back to the public key, and test it. Trim and validate keys read from a credentials store. A pasted newline made IndexNow reject every URL, while the last four characters looked right.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-29"
+    },
+    {
+      "id": "OG22",
+      "stack": "other",
+      "text": "After moving a pixel check, view each patch and compare the smallest added defect that fails it with the old one. A moved pixel check passed with a patch that was mostly sky, so it had become weaker without failing.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-30"
+    },
+    {
+      "id": "FG47",
+      "stack": "frappe",
+      "text": "Test apps from a fresh copy of the committed version, on a site with the same installed apps as production. A local app test passed only because the checkout held an uncommitted file that the committed version needed.",
+      "source": "Splendx",
+      "added": "2026-11-30"
+    },
+    {
+      "id": "FG48",
+      "stack": "frappe",
+      "text": "Store a rebuilt cache only when a build on a fresh connection agrees and a token renewed by each clear is unchanged (WATCH). Test with real threads and commits. A shared Redis cache cleared after commit can still be refilled with old rows by a request whose snapshot is older than the commit.",
+      "source": "framith_flowengine",
+      "added": "2026-11-30"
+    },
+    {
+      "id": "NG28",
+      "stack": "nextjs",
+      "text": "Assert who caused the outcome, not only that it happened. Run several seeds and compare results. A game-style test passed for the wrong reason: the target wrecked itself, so the attacker was never tested.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-30"
+    },
+    {
+      "id": "NG29",
+      "stack": "nextjs",
+      "text": "Give each mode its own tuning values. Run every importing mode's test suite when a shared constant changes. Scaling a shared tuning constant changed a second mode that imports it but hard-codes related values.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-30"
+    },
+    {
+      "id": "NG30",
+      "stack": "nextjs",
+      "text": "Close the transport on every in-game exit path, not only on page close. Test each exit. A WebRTC host that leaves the game but keeps its tab open leaves guests playing without a host.",
+      "source": "Mithtech-payload",
+      "added": "2026-11-30"
+    },
+    {
+      "id": "OG23",
+      "stack": "other",
+      "text": "When scenery gets colliders, keep its planting off every trigger pad and run the gate line that drives through each trigger. Making scattered scenery solid in a 3D world can block triggers and paths it stands on (trees on a portal pad).",
+      "source": "mithtech-multiverse",
+      "added": "2026-11-30"
+    },
+    {
+      "id": "NG31",
+      "stack": "nextjs",
+      "text": "Before you swap a logo, grep the code for the old pixel ratio as well as the file name. Fixed-ratio 3D decal planes stretch when a logo file's aspect ratio changes, and a search for the file name misses them.",
+      "source": "Mithtech-payload",
+      "added": "2026-12-01"
+    },
+    {
+      "id": "NG32",
+      "stack": "nextjs",
+      "text": "Give each WebGL gate a drawn-scene check per forced tier: no GL_INVALID console lines, enough coloured pixels. Distrust unexplained speed gains. A WebGL gate passed for days on a blank planet: no check looked at the picture, and a scene that draws nothing has great speed numbers.",
+      "source": "Mithtech-payload",
+      "added": "2026-12-02"
+    },
+    {
+      "id": "FG49",
+      "stack": "frappe",
+      "text": "Keep one app-managed role that alone reads level 1, synced on settings and user changes and by a patch. A static level-1 role row cannot hide a field for users holding any of a configurable set of masked roles.",
+      "source": "framith_wazapp",
+      "added": "2026-12-02"
+    },
+    {
+      "id": "FG50",
+      "stack": "frappe",
+      "text": "Give class only through the allowed classes option and leave it out of the attributes. The nh3 cleaner panics when class is both an allowed attribute and in allowed classes for one tag.",
+      "source": "framith_wazapp",
+      "added": "2026-12-02"
+    },
+    {
+      "id": "FG51",
+      "stack": "frappe",
+      "text": "Remove the share right from scoped roles, or refuse shares to users the hook denies. Test sharing in every permission matrix. A document share grants read and write after an app permission hook says no. Desk assignment creates such a share for an assignee who cannot read.",
+      "source": "framith_wazapp",
+      "added": "2026-12-02"
+    },
+    {
+      "id": "FG52",
+      "stack": "frappe",
+      "text": "Prove owner and read-only claims with a test before rating them. Guard fields that pick an acting user in the controller. Frappe 16 refuses an owner change on save, but ordinary read-only fields stay writable through REST.",
+      "source": "framith_wazapp",
+      "added": "2026-12-02"
+    },
+    {
+      "id": "FG53",
+      "stack": "frappe",
+      "text": "Keep each print template in the app. Make every Print Format record a stub that includes it, written on migrate. Print formats edited live on a site drift from their repo copy and lose edits.",
+      "source": "splendx_mods",
+      "added": "2026-12-02"
+    },
+    {
+      "id": "FG54",
+      "stack": "frappe",
+      "text": "Bump the modified stamp in the JSON, and test the synced record, not only the file. A changed workspace or sidebar JSON does not sync on migrate unless its modified stamp is bumped.",
+      "source": "framith_leadtracker",
+      "added": "2026-12-03"
+    },
+    {
+      "id": "FG55",
+      "stack": "frappe",
+      "text": "Judge outside clicks by the composed path, read error text from messages, and check CRM screens live. Widgets in a shadow root inside Frappe CRM break outside-click checks, and frappe-ui errors keep their text in messages.",
+      "source": "framith_leadtracker",
+      "added": "2026-12-03"
+    },
+    {
+      "id": "FG56",
+      "stack": "frappe",
+      "text": "Mock the delete calls and the index drop in uninstall tests and assert on the mocks. A test that runs an uninstall hook must mock every destructive call. Index DDL commits and makes deletes stick on a shared test site.",
+      "source": "framith_upkeep",
+      "added": "2026-12-03"
+    },
+    {
+      "id": "FG57",
+      "stack": "frappe",
+      "text": "Restart the MariaDB service before any drop or migrate, and do not read those errors as lost data. If MariaDB data sits on an external drive that remounts, the server keeps a dead handle and every site fails as if tables were missing.",
+      "source": "framith_upkeep",
+      "added": "2026-12-03"
+    },
+    {
+      "id": "FG58",
+      "stack": "frappe",
+      "text": "Save a copy of the app list first. Afterwards check that each entry imports, and put back the saved list with the new app added. Creating a new app rewrote the bench app list with folder names that do not import, which breaks every bench command.",
+      "source": "framith_presence",
+      "added": "2026-12-04"
+    },
+    {
+      "id": "FG59",
+      "stack": "frappe",
+      "text": "Reset cache-backed counters in setUp and restore changed Single values with addCleanup plus clear_cache. Rate-cap counters in Redis and cached Single settings survive Frappe test rollback, so tests leak into each other across runs.",
+      "source": "framith_presence",
+      "added": "2026-12-04"
+    },
+    {
+      "id": "FG60",
+      "stack": "frappe",
+      "text": "Mark Installed Application is_setup_complete=1 on the test site before serving it for screenshots. A bare test site made with new-site never finishes the setup wizard, so /desk loops on reload during UI gate screenshots.",
+      "source": "framith_presence",
+      "added": "2026-12-04"
+    },
+    {
+      "id": "FG61",
+      "stack": "frappe",
+      "text": "Set the site host name to the origin the browser uses and restart the serve process, which caches site config. Signed file links built from the site host name pointed at the wrong port behind the preview pane, so the browser sent no session cookie and images failed.",
+      "source": "framith_presence",
+      "added": "2026-12-04"
+    },
+    {
+      "id": "NG33",
+      "stack": "nextjs",
+      "text": "Bundle the app once after linking a UI package and confirm one React copy. Dedupe in the Metro resolver or publish the package. An RN package linked by file path keeps its own React, so Metro bundles two Reacts. A Jest module map hides it and the gate passes.",
+      "source": "framith-presence-mobile",
+      "added": "2026-12-04"
+    },
+    {
+      "id": "NG34",
+      "stack": "nextjs",
+      "text": "Anchor those ignore lines to the repo root, then confirm the module's native files are tracked. Expo's default ignore lines for ios and android folders, without a leading slash, also hide the native code of local Expo modules.",
+      "source": "framith-presence-mobile",
+      "added": "2026-12-04"
+    },
+    {
+      "id": "NG35",
+      "stack": "nextjs",
+      "text": "Turn off redirect following for API calls, treat any redirect as a retryable error, keep an origin check as fallback. Expo 58 fetch follows redirects to other hosts and keeps custom auth headers.",
+      "source": "framith-presence-mobile",
+      "added": "2026-12-04"
+    },
+    {
+      "id": "FG62",
+      "stack": "frappe",
+      "text": "Create custom fields after commit or in a patch/after_migrate, never inside a save. Custom Field creation in a doc's on_update runs DDL, which commits mid-transaction and leaks test rows into the shared site.",
+      "source": "framith_leadtracker",
+      "added": "2026-12-05"
+    },
+    {
+      "id": "NG36",
+      "stack": "nextjs",
+      "text": "Keep the component library classes in the keep list. Check the account page and the search dialog after each prune. A CSS pruner fed by a public-page crawl strips styles from signed-in pages and click-opened UI.",
+      "source": "Mithtech-payload",
+      "added": "2026-12-05"
+    },
+    {
+      "id": "FG63",
+      "stack": "frappe",
+      "text": "Check pages read-only first, copy the system files, then start once read-only with force recovery, dump everything and reload. A torn redo log after the external drive drops mid-write stops InnoDB recovery even when every data page passes its checksum.",
+      "source": "framith_cr8",
+      "added": "2026-12-05"
+    },
+    {
+      "id": "FG64",
+      "stack": "frappe",
+      "text": "Gate on a fresh copy of the prepared test site. Copy scripts must carry the encryption key. Rehearse setups on their own copy. Frappe tests on a site copy that holds setup-rehearsal data or lacks the encryption key give dozens of false failures.",
+      "source": "framith_upkeep",
+      "added": "2026-12-05"
+    },
+    {
+      "id": "FG65",
+      "stack": "frappe",
+      "text": "List each app's frontend compile step in its gate. Frappe asset compiling skips Vite frontends that lack a root script. After merging SPA work, compile the frontend and check the page date.",
+      "source": "frappe16",
+      "added": "2026-12-06"
+    },
+    {
+      "id": "FG66",
+      "stack": "frappe",
+      "text": "Version Desk assets by content, and let captures wait until the network is idle. A Desk asset version tied only to the app version keeps edited CSS cached, so screenshots show old styles.",
+      "source": "frappe16",
+      "added": "2026-12-06"
+    },
+    {
+      "id": "MG01",
+      "stack": "medusa",
+      "text": "Dry-run the env sync, read the key diff, and add only the new keys by hand when other keys differ. A deploy env-sync from a local env file can silently change access lists when the local copy has drifted from production.",
+      "source": "polemarch-all",
+      "added": "2026-12-06"
+    },
+    {
+      "id": "FG67",
+      "stack": "frappe",
+      "text": "Fetch assets.json with cache: no-cache (ETag revalidation) in any custom bundle loader. Frappe nginx serves /assets/assets.json with a one-year Cache-Control, so a client that fetches it gets stale bundle names after a deploy.",
+      "source": "framith_cr8",
+      "added": "2026-12-06"
+    },
+    {
+      "id": "FG68",
+      "stack": "frappe",
+      "text": "Restore the symlink before the merge, re-link it after, and copy the private package folder over from the Mac. A tracked dependency-folder symlink to a Mac path blocks git merge on the server, and private registry packages cannot install there.",
+      "source": "framith_cr8",
+      "added": "2026-12-06"
+    },
+    {
+      "id": "FG69",
+      "stack": "frappe",
+      "text": "Read dict hooks as one merged dict, unwrap list values, and test hook readers with the real Frappe loader over fake apps. Frappe merges dict-shaped app hooks into one dict and wraps each scalar value in a list. Tests that fake the hook reader hide this.",
+      "source": "framith_flowengine",
+      "added": "2026-12-07"
+    },
+    {
+      "id": "FG70",
+      "stack": "frappe",
+      "text": "Moved the fields into the fixture and ran the healthcheck locally before redeploying. Ship new Custom Fields in the app fixture and keep schema writes in installer modules, or a site healthcheck can fail after deploy.",
+      "source": "rosemount",
+      "added": "2026-12-07"
     }
   ]
 }

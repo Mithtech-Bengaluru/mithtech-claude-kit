@@ -2,6 +2,10 @@
 
 Updated 2026-12-08.
 
+## Status: v2.1.0
+- v2.1.0 (2026-12-08): parallel work at scale. No session cap; heavy slots (`slot.mjs`, gate.mjs) and a disk floor protect the machine; director level with `programs.mjs`; rules P01-P11; inbox processed (123 lessons added, 22 promoted to P rules, 6 dropped). 284 kit tests pass.
+- Not verified in the live app: whether a coordinator started by another session can start visible sessions itself (the app may turn them into proposal cards); orchestrate 5a falls back to headless worker.mjs. Offload is for dev servers only, so gates queue locally, not on the cluster.
+
 ## Status: v2.0.0
 - This folder is the new kit project (was `setupClaude`). Local git only, branch `main`, no host remote yet. Second copy: `/Volumes/Extreme/Coding/mithtech-kit` (remotes `extreme` and `bay` point at each other).
 - Built on top of v1.6.6: guard (protected sites, backup before migrate, secret reads by path, destructive commands, new dependency and new app ask); report-only conflict scan; trimmed pre-approvals; route guard fills model and effort; updates notify-only with signed tags and `--rollback`; lessons to an `inbox` branch; 18 global rules with reasons.
@@ -25,7 +29,7 @@ Updated 2026-12-08.
 - An npm package for the kit does not exist; publishing one needs a yes.
 
 ## Not done
-- Version bump, CHANGELOG, README rewrite, the 147 inbox lessons, TonalDepth gate check, rule conflict checker, usage log, MCP list.
+- Version bump, CHANGELOG, README rewrite, TonalDepth gate check, rule conflict checker, usage log, MCP list.
 - Not verified in the live app: the route guard's `updatedInput` fill; the `inbox` branch flow; the consolidate skill; the installer on a real machine.
 
 The text below is the old handoff; names and remotes in it describe `setupClaude`.

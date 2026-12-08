@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0
+- Parallel work at scale: no cap on parallel sessions (`maxParallel` default 0). The machine is protected by heavy slots instead: `kit/scripts/slot.mjs run -- <command>` and `gate.mjs` queue full gates, Rust builds and full suites on machine-wide lock files (`heavySlots`, default 2), waiting on lock files only.
+- Disk floor: `worker.mjs` refuses a new unit below `minFreeGB` (default 60). `worker.mjs <slug> <unit> --merged` deletes a merged unit's build output; workers get their own `CARGO_TARGET_DIR` and `CARGO_BUILD_JOBS=4`.
+- `worker.mjs` never starts a unit that is already running. Headless workers start lean (no MCP servers, no Chrome; `leanWorkers`), about 19k start tokens instead of 54k, commit early and run the final gate in the foreground inside a slot.
+- Director level: orchestrate section 5a. One director starts one coordinator per program; `kit/scripts/programs.mjs` registers programs, gives each its own test site and one owner per shared resource, and `pending` lists every program's waiting approvals and questions.
+- Rules P01-P11 (Parallel work, loaded with the orchestrate skill), promoted from 22 inbox lessons.
+- Lessons inbox processed: 123 stack lessons added (lessons now 152), 6 live-sync lessons dropped as obsolete; inbox empty.
+
 ## 2.0.0
 - Guard: protected sites (real data) refuse every bench command; a migrate asks unless the site has a backup under 30 minutes old; secret reads are matched by file path, so ordinary searches pass; site config files are blocked; destructive git and `rm -r` ask; a new dependency or a new app asks.
 - Deploys (rule E08): a deploy runs without a prompt only when the project's SSH key is in its folder and `node kit/scripts/gate.mjs` recorded a fresh pass on the current commit. Remote database and bench commands, releases and production data changes still ask.

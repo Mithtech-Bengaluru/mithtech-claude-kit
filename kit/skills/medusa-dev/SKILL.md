@@ -31,4 +31,5 @@ description: Rules for Medusa v2 commerce work, mithusa- plugins and modules, wo
 
 ## Gotchas (from lessons)
 <!-- kit-lessons:medusa:start -->
+- MG01: Dry-run the env sync, read the key diff, and add only the new keys by hand when other keys differ. A deploy env-sync from a local env file can silently change access lists when the local copy has drifted from production.
 <!-- kit-lessons:medusa:end -->

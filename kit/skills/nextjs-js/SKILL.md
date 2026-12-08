@@ -18,12 +18,15 @@ description: Rules for Next.js, Payload CMS and other JavaScript or TypeScript s
 
 ## Gotchas (from lessons)
 <!-- kit-lessons:nextjs:start -->
-- NG01: Read every statement that Payload migrate:create generates. Strip changes outside your collections, and list that drift in the PR.
-- NG02: Start Web Workers inline from a blob URL at module load, before long synchronous work. Allow blob: workers in the CSP. Chrome starts a URL worker only on a free main-thread task.
-- NG03: Add a silence watchdog to WebRTC guests (about 12 s without host messages). A crashed host leaves the data channel open, and close never fires.
-- NG04: Build production in a checkout with its own dependencies and env, or use the release image build as the check. Worktree builds fail on symlinked node_modules and blocked env files.
-- NG05: Compose TonalDepth pages without a bare main element, and write actions as buttons. Compat styles hit a bare main, and link colour beats component classes.
-- NG06: Check layouts at the real inner width; the browser pane can be narrower than requested. Test a minimum width per main area, and set the theme per check. Confirm that the pane is visible; a hidden pane freezes animations.
-- NG07: Read the Meta Embedded Signup phone and account IDs from the popup message event. Request contacts and history sync right after onboarding; that window closes after 24 hours.
-- NG08: Attach Playwright to an Android WebView through its Android device API, not plain CDP. Clear colour-scheme emulation before theme checks.
+- NG27: Read the provider error body first. Trim the key, check its format, fall back to the public key, and test it. Trim and validate keys read from a credentials store. A pasted newline made IndexNow reject every URL, while the last four characters looked right.
+- NG28: Assert who caused the outcome, not only that it happened. Run several seeds and compare results. A game-style test passed for the wrong reason: the target wrecked itself, so the attacker was never tested.
+- NG29: Give each mode its own tuning values. Run every importing mode's test suite when a shared constant changes. Scaling a shared tuning constant changed a second mode that imports it but hard-codes related values.
+- NG30: Close the transport on every in-game exit path, not only on page close. Test each exit. A WebRTC host that leaves the game but keeps its tab open leaves guests playing without a host.
+- NG31: Before you swap a logo, grep the code for the old pixel ratio as well as the file name. Fixed-ratio 3D decal planes stretch when a logo file's aspect ratio changes, and a search for the file name misses them.
+- NG32: Give each WebGL gate a drawn-scene check per forced tier: no GL_INVALID console lines, enough coloured pixels. Distrust unexplained speed gains. A WebGL gate passed for days on a blank planet: no check looked at the picture, and a scene that draws nothing has great speed numbers.
+- NG33: Bundle the app once after linking a UI package and confirm one React copy. Dedupe in the Metro resolver or publish the package. An RN package linked by file path keeps its own React, so Metro bundles two Reacts. A Jest module map hides it and the gate passes.
+- NG34: Anchor those ignore lines to the repo root, then confirm the module's native files are tracked. Expo's default ignore lines for ios and android folders, without a leading slash, also hide the native code of local Expo modules.
+- NG35: Turn off redirect following for API calls, treat any redirect as a retryable error, keep an origin check as fallback. Expo 58 fetch follows redirects to other hosts and keeps custom auth headers.
+- NG36: Keep the component library classes in the keep list. Check the account page and the search dialog after each prune. A CSS pruner fed by a public-page crawl strips styles from signed-in pages and click-opened UI.
+- More: 26 older lessons in `reference.md` in this skill folder (NG01, NG02, NG03, NG04, NG05, NG06, NG07, NG08, NG09, NG10, NG11, NG12, NG13, NG14, NG15, NG16, NG17, NG18, NG19, NG20, NG21, NG22, NG23, NG24, NG25, NG26). Read it when the task touches them.
 <!-- kit-lessons:nextjs:end -->

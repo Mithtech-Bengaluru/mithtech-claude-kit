@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Plan-then-build with approval gates and parallel worker sessions. Use when the user writes ORCHESTRATE or PARALLEL, asks for a plan before building, says "ORCHESTRATE resume <slug>", or the task is size L (a module, an app or a program).
+description: Plan-then-build with approval gates and parallel worker sessions, and a director for many programs at once. Use when the user writes ORCHESTRATE or PARALLEL, asks for a plan before building, says "ORCHESTRATE resume <slug>", or the task is size L (a module, an app or a program).
 when_to_use: Size L tasks, multi-session work, large specs, resuming a program.
 ---
 
@@ -39,7 +39,7 @@ Never read the raw spec yourself. Run an intake unit (route `intake`): it splits
 - SESSION BASE: a session started from an automated turn becomes a proposal card, and cards drop `source_branch`. So every unit prompt must say: first create a worktree with `git worktree add ../<repo>-worktrees/<unit> -b unit/<slug>/<unit> feat/<slug>` and work only there.
 - INTEGRATE UNIT: plan one `wN-integrate` unit after each wave. It owns the seam files (app wiring, start-up, lock file, additive contract changes) and applies the orchestrator's answers to that wave's questions. Feature units never edit seams.
 - UI GATE: a UI unit merges only after the user approves screenshots of its built pages shown next to the approved G2 wireframe and software flow, with the UI/UX checks passed. Show interim screenshots at each UI milestone.
-- Max parallel headless workers = `maxParallel` in `~/.claude/mithtech-kit.local.json` (default 3; 0 = no cap). worker.mjs enforces it. Visible sessions are never capped.
+- No cap on parallel sessions: headless workers follow `maxParallel` in `~/.claude/mithtech-kit.local.json` (default 0 = no cap) and visible sessions are never capped. The machine is protected instead by heavy slots (P01), per-worktree build folders (P02) and the disk floor (P03).
 - BRIEFS: give each unit its own worktree (first on the Python path for its tests), a temp folder named after the unit and free ports per run. Timing gates wait for a calm machine.
 - CHECKERS: for high-effort floors, run the checker as a visible session, not with the Agent tool.
 - A worker never talks to the user. It writes questions to `.claude/tasks/<slug>/questions.md` and returns one line: `<unit> | done|blocked | summary | tokens | questions or "none"`.
@@ -47,10 +47,37 @@ Never read the raw spec yourself. Run an intake unit (route `intake`): it splits
 - QUESTIONS: ask held questions one at a time (AskUserQuestion) and route each answer back with `node <kit>/scripts/worker.mjs <slug> <unit> --answer "<text>"`.
 - STOP RULE: `node <kit>/scripts/route.mjs --escalate <model>/<effort> --failures N` returns `retry`, `raise` or `park`. worker.mjs applies it by itself; for a visible session, apply the result with `set_session_model`/`set_session_effort` or start a new session.
 
+## 5a. Many programs at once: the director
+- Use a director when two or more programs run at the same time. The director is the session the user talks to about all of them. It never plans a program itself.
+- Start: for each program, route it (`route.mjs architecture`), start one coordinator session that runs this skill for that program (`ORCHESTRATE <request>` or `ORCHESTRATE resume <slug>`), and register it: `node <kit>/scripts/programs.mjs register <slug> --repo <path> --site <its own test site> --coordinator <session id>`.
+- Shared resources: before any wave starts, claim each shared site, stack, design system, production site or shared contract for exactly one program (`programs.mjs claim`). Another program that needs a change there asks that program's coordinator through the director.
+- Approvals: run `node <kit>/scripts/programs.mjs pending` to list every program's waiting gates and questions. Ask the user one question at a time and send each answer to the coordinator that owns it.
+- Coordinators run their waves as in section 5. If the app turns a coordinator's session start into a proposal card, the coordinator starts its units headless with worker.mjs and keeps visible sessions for units that need the user.
+- End: when a program's last wave merges and consolidate has run, mark it done (`programs.mjs done <slug>`) so its resources are freed.
+
+## Rules for parallel work
+<!-- kit-rules:parallel:start -->
+- P01: Run full gates, Rust builds and full test suites inside a machine-wide heavy slot: `node <kit>/scripts/slot.mjs run --label <unit> -- <command>` (`gate.mjs` takes one itself). Wait on lock files only, never on a process-name search.
+- P02: Give each worktree its own build folder with capped build jobs. Delete a unit's build output as soon as it merges (`node <kit>/scripts/worker.mjs <slug> <unit> --merged`), before the close gate.
+- P03: Start no unit when the drive has less than `minFreeGB` free (default 60); free merged units' build output first.
+- P04: Give each program its own test site. Run release gates on a fresh private copy, and let tests count only the rows they create. Migrate a shared dev site only from the bench checkout.
+- P05: Never start a second session for one unit. After a failed start, fix the cause and wait. Count deleted files before every merge.
+- P06: Stop only processes you started, by process id or your own port, never by name pattern. Give coordinator scripts unique names; workers keep scripts and temp files in their own worktree.
+- P07: When several programs run at once, one director session starts one coordinator per program and registers it (`node <kit>/scripts/programs.mjs register`). Only the user or the director briefs a coordinator. A coordinator briefs only its own workers; side chats hand over instead of briefing.
+- P08: Give every shared resource (shared site or stack, design system, production site, shared contract) one owning program: `node <kit>/scripts/programs.mjs claim <resource> --program <slug>`. Only the owner's coordinator writes to it or briefs a production writer.
+- P09: Merge one unit at a time, then run the full gate once the whole batch is merged. Checkers read diffs and test in the unit's own worktree, never switching branches in a shared checkout.
+- P10: Workers commit early, run the final gate in the foreground before ending a turn, and resume their own session after a token cap. Headless workers start lean, without MCP servers.
+- P11: Estimate a cross-cutting rebuild at three times a feature unit and split it in two. Before reviewing a resumed unit, check each brief item against the diff.
+<!-- kit-rules:parallel:end -->
+
+## Lessons for parallel work
+<!-- kit-lessons:parallel:start -->
+<!-- kit-lessons:parallel:end -->
+
 ## 6. Integrate, check, ship
 - Merge one unit at a time into `feat/<slug>`. Run the checker agent on the unit diff (it reads diffs, not whole files). The checker fails anything not in an approved pack, and any requirement ID without code and a test.
 - Update `tracker.md` (requirement ID -> brief -> owner -> test -> status) after each merge.
-- TESTS: only the orchestrator runs tests on a shared bench site or test database. Units commit and stop. Merge and gate one branch at a time, then re-run the full gate and give drift fixes to the unit that changed the behaviour. No GitHub Actions: the gate runs locally or on the cluster (Offload).
+- TESTS: only the orchestrator runs tests on a shared bench site or test database, through a heavy slot (P01). Units commit and stop. Merge and gate one branch at a time, then re-run the full gate and give drift fixes to the unit that changed the behaviour. No GitHub Actions: the gate runs locally or on the cluster (Offload).
 - SHIP: merge the remote main into `feat/<slug>` first (keep the approved version), then push `feat/<slug>` and open a PR with the gate result (rule E07). Push main only after the gate passes and the user says yes. Deploy to staging if the project's CLAUDE.md defines it. Production follows rule E08.
 - LEARN: at program end the checker records lessons (section "Lessons" in the checker agent) with `node <kit>/scripts/contribute.mjs lesson ...`.
 - CLEANUP (ask once per wave: "Remove the merged units' worktrees, branches and sessions?"; route `light`, cleanup agent): after the user's yes, right after each unit merges and passes the gate, remove its worktree (`target/` first), its `unit/<slug>/<unit>` branch, and any Claude session that worked only on that unit. Keep a unit that is blocked, running or unmerged. At wave end, merge every remaining done unit into `feat/<slug>` so one branch holds all the work. Never delete `feat/<slug>`, main or the orchestrator session.

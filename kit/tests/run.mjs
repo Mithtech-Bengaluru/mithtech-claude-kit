@@ -469,6 +469,55 @@ t('SKILLS.md in sync with the registry', sdc.status === 0, sdc.stderr.trim());
   t('stale test temp folders removed, others kept', !fs.existsSync(old) && fs.existsSync(fresh) && fs.existsSync(other));
 }
 
+// parallel work: heavy slots, disk floor, programs registry, worker guards (rules P01-P08)
+{
+  const SL = await import(pathToFileURL(path.join(KIT, 'lib', 'slots.mjs')).href);
+  process.env.MITHTECH_SLOT_DIR = path.join(tmp, 'slots');
+  const a = SL.tryAcquire('heavy', { n: 2, label: 'a' }), b = SL.tryAcquire('heavy', { n: 2, label: 'b' }), c = SL.tryAcquire('heavy', { n: 2, label: 'c' });
+  t('slots: two of two taken, third refused', !!a && !!b && c === null);
+  SL.release(a);
+  t('slots: a released slot is free again', !!SL.tryAcquire('heavy', { n: 2 }));
+  fs.writeFileSync(b, '999999\tdead\t-\n');
+  t('slots: a dead holder is freed by its process id', SL.holders('heavy').length === 1 && !!SL.tryAcquire('heavy', { n: 2 }));
+  t('disk floor blocks below minFreeGB, 0 turns it off', !SL.diskCheck(tmp, { minFreeGB: 1e9 }).ok && SL.diskCheck(tmp, { minFreeGB: 0 }).ok);
+  const senv = { ...env, MITHTECH_SLOT_DIR: path.join(tmp, 'slots2') };
+  const sr = spawnSync(process.execPath, [path.join(KIT, 'scripts', 'slot.mjs'), 'run', '--label', 'x', '--', 'node', '-e', 'process.exit(process.env.MITHTECH_SLOT && process.env.CARGO_BUILD_JOBS ? 3 : 4)'], { env: senv, encoding: 'utf8' });
+  t('slot.mjs runs inside a slot, passes the exit code and frees the slot', sr.status === 3 && fs.readdirSync(path.join(tmp, 'slots2', 'heavy')).length === 0, sr.stderr);
+
+  const penv = { ...env, MITHTECH_PROGRAMS: path.join(tmp, 'programs.json') };
+  const pg = (...a) => spawnSync(process.execPath, [path.join(KIT, 'scripts', 'programs.mjs'), ...a], { env: penv, encoding: 'utf8' });
+  const r1 = pg('register', 'alpha', '--repo', path.join(tmp, 'ra'), '--site', 'a.localhost');
+  const r2 = pg('register', 'beta', '--repo', path.join(tmp, 'rb'), '--site', 'a.localhost');
+  const r3 = pg('register', 'beta', '--repo', path.join(tmp, 'ra'));
+  const r4 = pg('register', 'beta', '--repo', path.join(tmp, 'rb'), '--site', 'b.localhost');
+  t('programs: register; a site or repo of another live program is refused', r1.status === 0 && r2.status === 1 && r3.status === 1 && r4.status === 0, r2.stderr + r3.stderr);
+  const c1 = pg('claim', 'repo:tonaldepth', '--program', 'alpha'), c2 = pg('claim', 'repo:tonaldepth', '--program', 'beta');
+  t('programs: one owner per shared resource', c1.status === 0 && c2.status === 1 && pg('owner', 'repo:tonaldepth').stdout.trim() === 'alpha');
+  pg('done', 'alpha');
+  t('programs: done frees its resources', pg('claim', 'repo:tonaldepth', '--program', 'beta').status === 0 && !pg('list').stdout.includes('| alpha |'));
+
+  // worker.mjs guards on a throwaway repo with one brief
+  const wr = path.join(tmp, 'wrepo');
+  fs.mkdirSync(path.join(wr, 'docs', 'programs', 'p', 'briefs'), { recursive: true });
+  spawnSync('git', ['init', '-q', '-b', 'main', wr]);
+  spawnSync('git', ['-C', wr, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'init']);
+  fs.writeFileSync(path.join(wr, 'docs', 'programs', 'p', 'briefs', 'u1.md'), '# u1\nRoute: feature\nToken estimate: 10k\n```owns\nsrc/**\n```\n');
+  const wenv = (cfg) => { const d = path.join(tmp, `wcfg${Math.random().toString(36).slice(2)}`); fs.mkdirSync(d); fs.writeFileSync(path.join(d, 'mithtech-kit.local.json'), JSON.stringify(cfg)); return { ...env, CLAUDE_CONFIG_DIR: d }; };
+  const wk = (cfg, ...a) => spawnSync(process.execPath, [path.join(KIT, 'scripts', 'worker.mjs'), 'p', 'u1', ...a], { cwd: wr, env: wenv(cfg), encoding: 'utf8' });
+  t('worker: refuses to start below the disk floor', /below the .* GB floor/.test(wk({ minFreeGB: 1e9 }).stdout));
+  const run = path.join(wr, '.claude', 'tasks', 'p', 'running');
+  fs.mkdirSync(run, { recursive: true }); fs.writeFileSync(path.join(run, 'u1'), String(process.pid));
+  t('worker: never starts a unit twice', /already running/.test(wk({ minFreeGB: 0 }).stdout));
+  fs.rmSync(path.join(run, 'u1'));
+  t('worker: no cap by default', /Max parallel: no cap/.test(spawnSync(process.execPath, [path.join(KIT, 'scripts', 'worker.mjs'), 'p', '--plan'], { cwd: wr, env: wenv({}), encoding: 'utf8' }).stdout));
+  const tgt = path.join(`${wr}-worktrees`, 'u1', 'crates', 'core', 'target');
+  fs.mkdirSync(tgt, { recursive: true }); fs.writeFileSync(path.join(tgt, 'CACHEDIR.TAG'), 'x');
+  const keep = path.join(`${wr}-worktrees`, 'u1', 'src', 'target'); fs.mkdirSync(keep, { recursive: true });
+  t('worker --merged deletes only build output folders', /build output removed: crates\/core\/target/.test(wk({}, '--merged').stdout) && !fs.existsSync(tgt) && fs.existsSync(keep));
+  const dry = wk({ minFreeGB: 0 }, '--dry-run').stdout;
+  t('worker dry run routes the unit', /routing .*\/.*worktree/s.test(dry), dry);
+}
+
 // generated files in sync
 const rc = spawnSync(process.execPath, [path.join(KIT, 'scripts', 'rules.mjs'), '--check'], { encoding: 'utf8' });
 t('RULES.md and skill blocks in sync', rc.status === 0, rc.stderr.trim());
