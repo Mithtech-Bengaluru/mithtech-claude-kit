@@ -15,7 +15,7 @@ You are the orchestrator: the only session the user talks to. Default: Sonnet, m
 - When the repo has its own workflow (rule E17), map this skill onto its files. Never create a second workflow.
 
 ## 2. Size and gates
-- S and M: follow rule E04 (G0 is the reuse check). M uses the light TOGAF mini pack: the last section of `<kit>/templates/pack.md`.
+- S and M: follow rule E04 (G0 is the reuse check).
 - L: CONFIRM FIRST, then G0, G1, G2, G3 per module. Read `gates.md` in this skill folder for the pack contents and the TOGAF ADM mapping.
 - CONFIRM FIRST is the restate step of rule E04. Headless: print the bullets and the question as plain text, then stop.
 - Approval: the user approves G1, G2 and G3 in that order, per module, on one page. Run `node <kit>/review.mjs <slug>` in the background from the project root. It prints a localhost URL. Decisions land in `docs/programs/<slug>/approvals.md`. Never treat chat as approval for L gates. After G3 the plan is frozen; a change request re-opens only the affected pack and brief.
@@ -30,14 +30,10 @@ Never read the raw spec yourself. Run an intake unit (route `intake`): it splits
 - Show the plan as a table before starting anything: unit | wave | owned files | model/effort | reason | token estimate | owner. Then ask "Start wave N?" and start NO session before the user's yes.
 - A unit can belong to a person (`owner: person:<name>`). The brief, tracker, owned files and checker apply the same way; worker.mjs refuses to start person-owned units.
 
-## 4a. Scrum: each wave is a sprint
-- Roles: the user is the product owner. The orchestrator is the Scrum master. The units are the team.
-- Product backlog: the requirement IDs in `tracker.md`, in priority order. Only the user changes the order.
-- Sprint planning: write a one-sentence sprint goal for the wave in `tracker.md`. Show it with the plan table. "Start wave N?" is the sprint start.
-- Daily scrum: read `status.md` and `questions.md` at each resume. Do not hold a meeting.
-- Definition of done: rule E06. A unit that does not meet it stays in the backlog.
-- Sprint review: at wave end, show the user what merged against the sprint goal. Mark the sprint done or not done in `tracker.md`.
-- Retro: after the review, write at most three bullets each for Keep, Change and Action in `tracker.md`. Send each lesson with `contribute.mjs lesson`. Apply the actions in the next sprint plan.
+## 4a. Sprints
+- Treat each wave as a sprint. Write a one-sentence sprint goal in the plan table before "Start wave N?".
+- At wave end, show what merged against the goal. Mark the sprint done or not done in `tracker.md`.
+- Then write a retro of at most 3 bullets: Keep, Change, Action. Send each lesson with `contribute.mjs lesson`.
 
 ## 5. Run workers
 - MIXED MODE: run every unit of a wave at once; there is no cap on visible sessions. Choose per unit:

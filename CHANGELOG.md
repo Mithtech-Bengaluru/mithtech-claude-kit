@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.2
+- Restate (E04): before an M or L task, or any request with 3 or more points, restate every point of the request as a bullet, with no limit. Add in scope, out of scope, placement, assumptions and done when, then ask Correct / Change something. This brings back the old C01 headings.
+- TOGAF: back to the old project's approach. The ADM mapping and the phase-labelled packs are for L only; the M mini pack is placement, data changes, wireframe and flow, test plan and token estimate. The 2.2.0 M TOGAF section is removed.
+- Writing (C02): a text with 3 or more points is written as bullets in ASD-STE100 style (one idea per bullet, active voice, 20 words for an instruction, 25 for a description). Short answers stay plain. The 80 percent bar is removed.
+- `kit/scripts/ste.mjs` is optional and out of the gate. It checks bullets only and lists the sentences to fix.
+- Scrum cut to three bullets: a sprint goal per wave, done or not done at wave end, a retro of at most 3 bullets. The tracker keeps sprints, requirement status and retros.
+- Tests use a fixed health reading, so a busy machine no longer fails the gate.
+
 ## 2.2.1
 - Rule P12 (machine health): check health before each session start and after each unit ends. Hold: start no new session. Pause: stop sessions (read-only first, then the newest committed worker, coordinators last; never during a merge, migrate or commit). Resume one unit at a time.
 - New `kit/scripts/health.mjs` (no tokens): free memory, swap, load per core and free disk; exit 0 ok, 1 hold, 2 pause. Thresholds in `health` in the local config. `worker.mjs` refuses a start at hold or pause.

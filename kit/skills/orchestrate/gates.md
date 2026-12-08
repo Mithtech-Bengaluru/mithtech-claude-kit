@@ -24,17 +24,16 @@ The user approves G1, then G2 (wireframes, flow, UI/UX), then G3, per module, in
 | ADM phase | Our output | Sizes |
 |---|---|---|
 | A Architecture Vision | the confirmed CONFIRM FIRST bullets, stakeholders, constraints | M, L |
-| B Business | capabilities, processes, roles (M: one line) | M, L |
+| B Business | capabilities, processes, roles | L |
 | C Data | entities marked reused, extended or new; single owner per entity | M, L |
 | C Application | placement: framith_/mithusa-, generic or customer app | M, L |
-| D Technology | stack, hosting, integrations (M: one line with the risk) | M, L |
+| D Technology | stack, hosting, integrations | L |
 | E Opportunities and Solutions | G0 reuse or build per requirement | M, L |
 | F Migration Planning | G3 waves, data migration, cut-over plan | L |
 | G Implementation Governance | checker compares the build with the approved pack | M, L |
 | H Change Management | change requests and lessons | L |
 | Requirements Management | requirement IDs tracked from G0 to tests | all |
 
-- Size M uses the light version: the "Mini pack (size M)" section of `pack.md`, one line per phase, approved in chat (rule E04).
 - G1 covers phases B, C and D. G2 wireframes follow phase C. G3 covers phases E and F.
 - The catalogue is the architecture repository: the generic framith_ and mithusa- apps are the reusable building blocks.
 - Label each G1 section with its phase, for example `## B Business`, `## C Data`, `## C Application`, `## D Technology`.

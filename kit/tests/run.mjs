@@ -16,7 +16,7 @@ import { makeTmp, removeStale } from './tmp.mjs';
 
 const quiet = process.argv.includes('--quiet');
 const tmp = makeTmp();
-const env = { ...process.env, CLAUDE_CONFIG_DIR: path.join(tmp, 'claude'), MITHTECH_NO_BACKGROUND: '1' };
+const env = { ...process.env, CLAUDE_CONFIG_DIR: path.join(tmp, 'claude'), MITHTECH_NO_BACKGROUND: '1', MITHTECH_SLOT_DIR: path.join(tmp, 'slots-env'), MITHTECH_HEALTH_SAMPLE: JSON.stringify({ freePct: 50, swapMB: 0, load: 1, cores: 8, diskGB: 500 }) };
 fs.mkdirSync(env.CLAUDE_CONFIG_DIR);
 const results = [];
 const t = (name, ok, detail = '') => results.push({ name, ok, detail });
@@ -287,17 +287,17 @@ R.logRoute({ cwd: rrepo, label: 'adhoc', model: 'm', effort: 'e', reason: 'why' 
 t('routing.log goes to the program folder', fs.readFileSync(path.join(rrepo, '.claude', 'tasks', 'p', 'routing.log'), 'utf8').includes('| u1 | m/e | why'));
 t('routing.log falls back to the project', fs.readFileSync(path.join(rrepo, '.claude', 'routing.log'), 'utf8').includes('| adhoc |'));
 
-// ---------- ASD-STE100 check: scripts/ste.mjs ----------
+// ---------- ASD-STE100 bullet check (optional): scripts/ste.mjs ----------
 {
-  const ste = await import(path.join(KIT, 'scripts', 'ste.mjs'));
-  t('ste passes a short active sentence', ste.problems('Run the gate before you push.').length === 0);
-  t('ste flags a sentence over 20 words', ste.problems(Array.from({ length: 21 }, () => 'word').join(' ') + '.').some((p) => /21 words/.test(p)));
-  t('ste flags passive voice', ste.problems('The gate is run by the worker.').includes('passive'));
-  t('ste flags a banned word', ste.problems('Utilize the slot in order to wait.').some((p) => /banned|word "/.test(p)));
-  t('ste skips code, tables and generated blocks', ste.proseOf('---\nname: x\n---\n```\ncode here is long\n```\n| a | b |\n<!-- kit-rules:x:start -->\n- Generated.\n<!-- kit-rules:x:end -->\n- Keep this.').join('|') === 'Keep this.');
-  t('ste scores 80 percent as a pass', ste.score(['Run it. Push it. Ship it. Test it.', 'It is done by them.']).pct === 80);
-  const r = spawnSync(process.execPath, [path.join(KIT, 'scripts', 'ste.mjs'), '--check'], { encoding: 'utf8' });
-  t('ste check passes on the kit rules and skills', r.status === 0, r.stderr);
+  const ste = await import(pathToFileURL(path.join(KIT, 'scripts', 'ste.mjs')).href);
+  const words = (n) => Array.from({ length: n }, () => 'word').join(' ');
+  t('ste passes a short active instruction', ste.problems('Run the gate before you push.').length === 0);
+  t('ste limits an instruction to 20 words', ste.problems(`Run ${words(20)}.`).some((p) => /21 words \(max 20\)/.test(p)));
+  t('ste allows a description up to 25 words', ste.problems(`The ${words(23)}.`).length === 0 && ste.problems(`The ${words(25)}.`).length === 1);
+  t('ste flags passive voice and a banned word', ste.problems('The gate is run by the worker.').includes('passive') && ste.problems('Utilize the slot.').some((p) => /word "/.test(p)));
+  t('ste reads only bullets, not code, tables, prose or generated blocks', ste.bulletsOf('---\nname: x\n---\nA paragraph.\n```\n- code\n```\n| a | b |\n<!-- kit-rules:x:start -->\n- Generated.\n<!-- kit-rules:x:end -->\n- Keep this.\n1. And this.').join('|') === 'Keep this.|And this.');
+  const r = spawnSync(process.execPath, [path.join(KIT, 'scripts', 'ste.mjs')], { encoding: 'utf8' });
+  t('ste.mjs reports and never fails', r.status === 0 && /bullets/.test(r.stdout), r.stderr);
 }
 
 // hook: route-guard

@@ -56,8 +56,8 @@
       "rules": [
         {
           "id": "E04",
-          "text": "Size every task. S (bug fix, one field, recipe match): one-line reuse check, then build. M (one feature): restate it in at most 7 bullets, then get one approval for a mini pack with light TOGAF (vision and goal, business process, data owners, application placement, technology and risk), wireframe and flow if a page changes, test plan and token estimate. L (module, app, program): use the orchestrate skill; it runs waves as Scrum sprints. Build what was approved, nothing else. Show the full item in chat with each approval request, not a path. Ask one question at a time with 2 to 4 options, recommended first, written in the message itself.",
-          "why": "Small work must not wait on process; large work must not start on a guess. A light architecture check stops an M feature from copying a master record or landing in the wrong app."
+          "text": "Size every task. S (bug fix, one field, recipe match): one-line reuse check, then build. M (one feature): get one approval for a mini pack (placement, data changes, wireframe and flow if a page changes, test plan, token estimate). L (module, app, program): use the orchestrate skill. Before an M or L task, or any request with 3 or more points, restate every point of the request as a bullet, with no limit and none left out. Add in scope, out of scope, placement, assumptions you cannot check and done when. Then ask: Correct / Change something. Build what was approved, nothing else. Show the full item in chat with each approval request, not a path. Ask one question at a time with 2 to 4 options, recommended first, written in the message itself.",
+          "why": "Small work must not wait on process; large work must not start on a guess. A restated point the user can check stops a missed instruction before work starts."
         }
       ]
     },
@@ -180,9 +180,9 @@
       "rules": [
         {
           "id": "C02",
-          "text": "Answer first. At most 10 lines unless asked for detail or showing an approval item. No narration, recap or repeated question. Write rules, skills, briefs and reports in ASD-STE100 style: bullet points, active voice, one instruction per sentence, at most 20 words per sentence, one term per meaning; aim for at least 80 percent compliance. Label **Telling** and **Asking** when a message has both. End a task with a report of at most 8 lines: branch, commits, gate, deploy status, pending, risks, tokens vs budget.",
-          "why": "The owner reads on a phone between other work. Simplified Technical English is easy to scan and hard to misread.",
-          "check": "ste.mjs (gate, rules and skills at 80 percent or more)"
+          "text": "Answer first. At most 10 lines unless asked for detail or showing an approval item. No narration, recap or repeated question. When a text has 3 or more points, write it as bullets in ASD-STE100 style: one idea per bullet, active voice, an instruction starts with a verb, at most 20 words for an instruction and 25 for a description, one term per meaning, no noun cluster over 3 words. Make each bullet clear, concise and precise. Label **Telling** and **Asking** when a message has both. End a task with a report of at most 8 lines: branch, commits, gate, deploy status, pending, risks, tokens vs budget.",
+          "why": "The owner reads on a phone between other work. Simplified Technical English is easy to scan and hard to misread; short answers need no structure.",
+          "check": "ste.mjs (optional, by hand: bullets over the word limits)"
         }
       ]
     },

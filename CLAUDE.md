@@ -7,7 +7,7 @@ Purpose: the Mithtech Claude Code kit (rules, hooks, skills, installer). This re
 3. Tell them to restart Claude Code. Check with `node <this folder>/kit/install.mjs --doctor`.
 
 ## Gate (must pass before "done")
-- `.claude/gate`: `node kit/tests/run.mjs --quiet && node kit/scripts/rules.mjs --check && node kit/scripts/skills.mjs docs --check && node kit/scripts/ste.mjs --check`
+- `.claude/gate`: `node kit/tests/run.mjs --quiet && node kit/scripts/rules.mjs --check && node kit/scripts/skills.mjs docs --check`
 
 ## Where things live
 - `kit/rules.json`: the one source of every rule. Run `node kit/scripts/rules.mjs` after editing it; never edit `RULES.md`, the global template or skill rule blocks by hand.
