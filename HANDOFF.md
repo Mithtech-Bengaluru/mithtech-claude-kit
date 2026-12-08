@@ -2,6 +2,10 @@
 
 Updated 2026-12-08.
 
+## Status: v2.2.0
+- v2.2.0 (2026-12-08): Scrum sprints on orchestrate waves (backlog, sprint goal, review, retro in `tracker.md`); light TOGAF mini pack for M (E04, `pack.md`); E14 asks which screen approvals to run, recommended by size; C02 ASD-STE100 writing with `kit/scripts/ste.mjs` in the gate (80 percent); route guard strips trailing punctuation from `Route:` and `Floor:`.
+- Open: lessons score 78 percent STE and are not gated; rewrite the longest ones and gate them. The STE check is a heuristic (length, passive, banned words), not the STE dictionary.
+
 ## Status: v2.1.0
 - v2.1.0 (2026-12-08): parallel work at scale. No session cap; heavy slots (`slot.mjs`, gate.mjs) and a disk floor protect the machine; director level with `programs.mjs`; rules P01-P11; inbox processed (123 lessons added, 22 promoted to P rules, 6 dropped). 284 kit tests pass.
 - Not verified in the live app: whether a coordinator started by another session can start visible sessions itself (the app may turn them into proposal cards); orchestrate 5a falls back to headless worker.mjs. Offload is for dev servers only, so gates queue locally, not on the cluster.
@@ -16,7 +20,7 @@ Updated 2026-12-08.
 - Open option, not added: use the lockfile's package manager, prefer pnpm. Not yet put to the owner: a framith_ app never adds Custom Fields to another framith_ app's DocType; Payload never drops or renames a select option, block or field.
 - New: consolidate skill, wired into orchestrate after the last wave; project templates carry HANDOFF.md and `pending_work/`.
 - The installer removes old-kit leftovers: launchd jobs, live-sync files, a marketplace entry that points at another clone, dropped permission rules. It never restores an old `settings.json`.
-- Gate: 263 kit tests, `rules.mjs --check`, `skills.mjs docs --check` pass.
+- Gate: kit tests, `rules.mjs --check`, `skills.mjs docs --check`, `ste.mjs --check`.
 
 ## Decided by the owner on 2026-12-08
 - Rule E08 (deploy gate) is built: a deploy runs unasked with a key file in the project folder and a fresh gate pass.

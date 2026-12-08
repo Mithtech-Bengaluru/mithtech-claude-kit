@@ -287,6 +287,19 @@ R.logRoute({ cwd: rrepo, label: 'adhoc', model: 'm', effort: 'e', reason: 'why' 
 t('routing.log goes to the program folder', fs.readFileSync(path.join(rrepo, '.claude', 'tasks', 'p', 'routing.log'), 'utf8').includes('| u1 | m/e | why'));
 t('routing.log falls back to the project', fs.readFileSync(path.join(rrepo, '.claude', 'routing.log'), 'utf8').includes('| adhoc |'));
 
+// ---------- ASD-STE100 check: scripts/ste.mjs ----------
+{
+  const ste = await import(path.join(KIT, 'scripts', 'ste.mjs'));
+  t('ste passes a short active sentence', ste.problems('Run the gate before you push.').length === 0);
+  t('ste flags a sentence over 20 words', ste.problems(Array.from({ length: 21 }, () => 'word').join(' ') + '.').some((p) => /21 words/.test(p)));
+  t('ste flags passive voice', ste.problems('The gate is run by the worker.').includes('passive'));
+  t('ste flags a banned word', ste.problems('Utilize the slot in order to wait.').some((p) => /banned|word "/.test(p)));
+  t('ste skips code, tables and generated blocks', ste.proseOf('---\nname: x\n---\n```\ncode here is long\n```\n| a | b |\n<!-- kit-rules:x:start -->\n- Generated.\n<!-- kit-rules:x:end -->\n- Keep this.').join('|') === 'Keep this.');
+  t('ste scores 80 percent as a pass', ste.score(['Run it. Push it. Ship it. Test it.', 'It is done by them.']).pct === 80);
+  const r = spawnSync(process.execPath, [path.join(KIT, 'scripts', 'ste.mjs'), '--check'], { encoding: 'utf8' });
+  t('ste check passes on the kit rules and skills', r.status === 0, r.stderr);
+}
+
 // hook: route-guard
 const rg = (tool_name, tool_input, cwd = rrepo) => hook('route-guard.mjs', { tool_name, tool_input, cwd });
 const SS = 'mcp__ccd_session__start_session';
@@ -306,6 +319,8 @@ fs.writeFileSync(path.join(rrepo, 'docs', 'programs', 'p', 'briefs', 'u9.md'), '
 t('hook reads the floor from the brief the prompt names', ses({ prompt: 'Build docs/programs/p/briefs/u9.md', model: 'claude-sonnet-5-5', effort: 'medium' }).code === 2);
 t('hook allows a correct call that names its route', ses({ prompt: 'Route: feature-hard | Reason: risky', model: 'claude-sonnet-5-5', effort: 'high' }).code === 0);
 t('hook allows a route + floor that match', ses({ prompt: 'Route: light\nFloor: money', model: 'claude-sonnet-5-5', effort: 'high' }).code === 0);
+t('hook reads a route that ends in a full stop', ses({ prompt: 'Route: feature-hard.\nFix it.', model: 'claude-sonnet-5-5', effort: 'high' }).code === 0);
+t('hook keeps a floor that ends in a full stop', ses({ prompt: 'Route: light\nFloor: money.', model: 'claude-haiku-5-5', effort: 'low' }).code === 2);
 t('hook blocks a Route: mismatch', ses({ prompt: 'Route: critical', model: 'claude-sonnet-5-5', effort: 'high' }).code === 2);
 t('hook allows a valid model and effort with no route line', ses({ prompt: 'do it', model: 'claude-opus-5-5', effort: 'high' }).code === 0);
 t('hook allows a model alias', ses({ prompt: 'do it', model: 'sonnet', effort: 'medium' }).code === 0);

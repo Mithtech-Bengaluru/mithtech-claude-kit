@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0
+- Scrum on waves: each orchestrate wave is a sprint. `tracker.md` now holds the product backlog (only the user reorders it), a sprint goal per wave, the sprint review result and a Keep / Change / Action retro at each wave end (orchestrate section 4a).
+- Light TOGAF for M tasks: rule E04's mini pack covers vision, business, data owners, application placement, technology and risk, one line each. Template: the "Mini pack (size M)" section of `kit/templates/pack.md`. The full ADM stays with L in `gates.md`.
+- Rule E14 (screens): ask the user which approvals to run, with a recommendation by size: S screenshots only, M wireframe and flow, L wireframe, flow and UI review. Earlier, in 2.1.0 (commit 5137fa5, not in that changelog): E14 was changed to three approvals in order (wireframe, Mermaid flow, UI review), with S tasks asked first.
+- Rule C02 (writing): rules, skills, briefs and reports use ASD-STE100 style. New `kit/scripts/ste.mjs` scores sentences (at most 20 words, no passive, no banned words). The gate needs 80 percent for the rules and every skill; lessons are reported only (now 78 percent).
+- Route guard: `Route: architecture.` and `Floor: money.` with a trailing full stop now resolve; before, the route was unknown and the floor was dropped. Regression tests added.
+
 ## 2.1.0
 - Parallel work at scale: no cap on parallel sessions (`maxParallel` default 0). The machine is protected by heavy slots instead: `kit/scripts/slot.mjs run -- <command>` and `gate.mjs` queue full gates, Rust builds and full suites on machine-wide lock files (`heavySlots`, default 2), waiting on lock files only.
 - Disk floor: `worker.mjs` refuses a new unit below `minFreeGB` (default 60). `worker.mjs <slug> <unit> --merged` deletes a merged unit's build output; workers get their own `CARGO_TARGET_DIR` and `CARGO_BUILD_JOBS=4`.

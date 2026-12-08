@@ -56,8 +56,8 @@
       "rules": [
         {
           "id": "E04",
-          "text": "Size every task. S (bug fix, one field, recipe match): one-line reuse check, then build. M (one feature): restate it in at most 7 bullets, then get one approval for a mini pack (placement, data changes, wireframe and flow if a page changes, test plan, token estimate). L (module, app, program): use the orchestrate skill. Build what was approved, nothing else. Show the full item in chat with each approval request, not a path. Ask one question at a time with 2 to 4 options, recommended first, written in the message itself.",
-          "why": "Small work must not wait on process; large work must not start on a guess. One rule replaces five that disagreed."
+          "text": "Size every task. S (bug fix, one field, recipe match): one-line reuse check, then build. M (one feature): restate it in at most 7 bullets, then get one approval for a mini pack with light TOGAF (vision and goal, business process, data owners, application placement, technology and risk), wireframe and flow if a page changes, test plan and token estimate. L (module, app, program): use the orchestrate skill; it runs waves as Scrum sprints. Build what was approved, nothing else. Show the full item in chat with each approval request, not a path. Ask one question at a time with 2 to 4 options, recommended first, written in the message itself.",
+          "why": "Small work must not wait on process; large work must not start on a guess. A light architecture check stops an M feature from copying a master record or landing in the wrong app."
         }
       ]
     },
@@ -68,8 +68,8 @@
       "rules": [
         {
           "id": "E14",
-          "text": "Every task that adds or changes a screen needs three approvals in order: wireframe, software flow (Mermaid: screens, actions, states, roles, errors, empty, loading), then a UI review against TonalDepth (layout, accessibility, light and dark, mobile) with screenshots. Build only after all three. For an S task, ask the user first: all three approvals (Recommended) or before and after screenshots only. Default to all three. A screen change re-opens only the affected approval.",
-          "why": "A screen built before its flow is agreed gets rebuilt."
+          "text": "Before you change a screen, ask the user which approvals to run. Recommend by size: S, before and after screenshots only; M, wireframe and software flow; L, wireframe, software flow and UI review. The software flow is Mermaid: screens, actions, states, roles, errors, empty, loading. The UI review checks TonalDepth, accessibility, light and dark, and mobile, with screenshots. Get the chosen approvals in that order, then build. A screen change re-opens only the affected approval.",
+          "why": "A screen built before its flow is agreed gets rebuilt. Fixed steps on every small change cost the owner more time than they save."
         },
         {
           "id": "E25",
@@ -180,8 +180,9 @@
       "rules": [
         {
           "id": "C02",
-          "text": "Answer first. At most 10 lines unless asked for detail or showing an approval item. No narration, recap or repeated question. Plain active sentences, one idea each, one term per meaning. Label **Telling** and **Asking** when a message has both. End a task with a report of at most 8 lines: branch, commits, gate, deploy status, pending, risks, tokens vs budget.",
-          "why": "The owner reads on a phone between other work."
+          "text": "Answer first. At most 10 lines unless asked for detail or showing an approval item. No narration, recap or repeated question. Write rules, skills, briefs and reports in ASD-STE100 style: bullet points, active voice, one instruction per sentence, at most 20 words per sentence, one term per meaning; aim for at least 80 percent compliance. Label **Telling** and **Asking** when a message has both. End a task with a report of at most 8 lines: branch, commits, gate, deploy status, pending, risks, tokens vs budget.",
+          "why": "The owner reads on a phone between other work. Simplified Technical English is easy to scan and hard to misread.",
+          "check": "ste.mjs (gate, rules and skills at 80 percent or more)"
         }
       ]
     },

@@ -4,6 +4,8 @@
 - Floor: {{money, permissions, production, contracts, or none}}
 - Token estimate: {{tokens}}
 
+<!-- Write in ASD-STE100 style (rule C02): bullets, active voice, one instruction per sentence, at most 20 words. -->
+
 ## Goal
 {{one or two sentences}}
 

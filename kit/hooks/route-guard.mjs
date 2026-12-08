@@ -28,8 +28,9 @@ function run() {
   const bp = text.match(/docs\/programs\/([\w.-]+)\/briefs\/([\w.-]+)\.md/);
   let program = line(text, 'Program')?.match(/^[\w-]+/)?.[0];
   if (bp) { program = program || bp[1]; text += '\n' + readText(path.resolve(cwd, bp[0])).slice(0, 20000); }
-  const routeVal = line(text, 'Route')?.match(/^[a-z][\w./-]*/i)?.[0];
-  const floors = (line(text, 'Floor') || '').split(/[,\s]+/).filter((f) => floorIds(routing).includes(f));
+  // a value may end a sentence ("Route: architecture."): strip trailing punctuation
+  const routeVal = line(text, 'Route')?.match(/^[a-z][\w./-]*/i)?.[0]?.replace(/[.,;:!?]+$/, '');
+  const floors = (line(text, 'Floor') || '').split(/[,\s]+/).map((f) => f.replace(/[.,;:!?]+$/, '')).filter((f) => floorIds(routing).includes(f));
   const inherit = routeVal === 'inherit';
   let expected = null, routeErr = null;
   if (routeVal && !inherit) { try { expected = resolve(routeVal, { floors, routing }); } catch (e) { routeErr = e.message; } }
