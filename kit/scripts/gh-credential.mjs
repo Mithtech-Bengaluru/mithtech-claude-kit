@@ -3,7 +3,7 @@
 // work with private repos of several GitHub accounts without `gh auth switch`.
 //   git config --global credential.https://github.com.useHttpPath true
 //   git config --global credential.https://github.com.helper '!node "<kit>/scripts/gh-credential.mjs"'
-// (install.mjs --live-sync sets both.) Account for a repo, first match wins:
+// (install.mjs sets both.) Account for a repo, first match wins:
 //   0. GH_TOKEN or GITHUB_TOKEN in the environment (as gh does): a job or script that sets one uses only it
 //   1. the user name in the URL (https://<user>@github.com/...)
 //   2. git config kit.<owner in lower case>.githubAccount   (an organisation: kit.mithtech-bengaluru.githubAccount suparikoli)

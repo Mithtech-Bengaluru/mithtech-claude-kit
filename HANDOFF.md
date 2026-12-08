@@ -4,31 +4,24 @@ Updated 2026-12-08.
 
 ## Status: fix build, not installed, not released
 - This folder is the new kit project (was `setupClaude`). Local git only, branch `main`, no host remote yet. Second copy: `/Volumes/Extreme/Coding/mithtech-kit` (remotes `extreme` and `bay` point at each other).
-- Four commits on top of v1.6.6: guard (protected sites, backup before migrate, secret reads by path, destructive commands ask); no silent actions (report-only conflict scan, `.claude/no-sync`, no auto-fold, trimmed pre-approvals, route guard fills model and effort, safety lines first); updates (notify-only, signed tags, `--rollback`, lessons to an `inbox` branch); rules (37 global to 17, reasons, named checks, `reference.md` per skill, asks for new dependency and new app).
-- Gate: 347/347 kit tests, live-sync tests, `rules.mjs --check`, `skills.mjs docs --check` all pass.
-- Not done: version bump and CHANGELOG, README rename, the 147 inbox lessons, TonalDepth gate check, rule conflict checker, usage log, MCP list.
-- Not verified in the live app: the route guard's `updatedInput` fill; the `inbox` branch flow end to end.
-- The Macs still run the old kit 1.6.6 (plugin cache plus `~/mithtech-claude-kit`). Switch-over and removal of the old kit wait for the owner's yes.
+- Built on top of v1.6.6: guard (protected sites, backup before migrate, secret reads by path, destructive commands, new dependency and new app ask); report-only conflict scan; trimmed pre-approvals; route guard fills model and effort; updates notify-only with signed tags and `--rollback`; lessons to an `inbox` branch; 18 global rules with reasons.
+- Live sync is removed: no turn-end commit and push, no session-start sync, no session-end fold, no launchd job, no registry, no placeholders, no rule E13. `kit/lib/git.mjs` keeps the git, secret-name and shared-folder helpers.
+- `git ship` now ships a feature branch only (PR, squash, delete branch, back to main). The secrets script still links from the shared folder.
+- Owner rules added: E32 (main branch, consolidate at the end, other sessions' work), E33 (run commands yourself), E06 (check the real target), F26 (reuse one dev site).
+- New: consolidate skill, wired into orchestrate after the last wave; project templates carry HANDOFF.md and `pending_work/`.
+- The installer removes old-kit leftovers: launchd jobs, live-sync files, a marketplace entry that points at another clone, dropped permission rules. It never restores an old `settings.json`.
+- Gate: 263 kit tests, `rules.mjs --check`, `skills.mjs docs --check` pass.
 
-## Owner requirements for the next build (side chat, 2026-12-08; relayed by another session)
-1. Worktrees and parallel workers stay. When a task or program ends, merge and remove every worktree and extra branch, ending on one branch. The consolidate skill (`kit/skills/consolidate/SKILL.md`, uncommitted, not yet reviewed) does this; orchestrate runs it or offers it after the last wave.
-2. Remove live sync completely: turn-end commit and push, session-start sync, session-end fold, the launchd job, the repo registry, placeholder folders, rule E13.
-3. Which drive holds which project is not a kit rule. A separate one-time session handles it.
-4. The project template holds: CLAUDE.md, HANDOFF.md, a `pending_work/` folder, a test command.
-5. The installer gets one clean-up step for the old kit: launchd job `in.mithtech.livesync`, the `git ship` alias, the GitHub credential git config, kit blocks in project CLAUDE.md files, kit state files in `~/.claude`. Old folders go last, on the owner's yes. Never run the old uninstall's settings restore (it puts back the 8 November `settings.json`).
-6. Do not over-engineer. Ask the owner before removing: self-updater, tag signing, rollback, lessons push, Forgejo-GitHub copy job, public release channel.
-7. Open questions: does "push to the server" in consolidate mean git push only or also deploy; where shared-secrets linking goes; whether `git ship` stays; which kit files to remove from project repos (leftovers only, or also gate, index and vendored list).
-8. Another session is collecting the owner's repeated corrections as rule candidates; the owner decides which to add.
+## Waiting on the owner
+- Rule 5 (deploy without asking when the project's SSH keys are in the folder and the gate passes): relayed by another session, not built. It removes a guard prompt, so it needs the owner's yes in this session.
+- Which kit files to remove from project repos (leftovers only, or also gate, index and vendored list).
+- Whether to cut: self-updater, tag signing, rollback, lessons push, Forgejo-GitHub copy job, public release channel.
+- Whether `git ship` stays, and where shared-secrets linking belongs.
+- Install on this Mac, then removal of the old folders.
 
-## Rule changes the owner approved (side chat, 2026-12-08; relayed, not yet written into `kit/rules.json`)
-- Add: run commands yourself; hand one to the owner only when you cannot run it, and say why.
-- Add: end every program with consolidate: one branch, worktrees removed, finished sessions deleted (not archived), no work lost.
-- Add: work another session owns is not yours to touch; pull and read the other side before any push.
-- Add to the testing rule: check the result yourself on the real target (browser, server) before you say done.
-- Add to the Frappe skill: reuse one demo or dev site; create a new site only when there is a conflict.
-- Rejected: "a question gets an answer only, change nothing"; "token estimate with a cap before an L task".
-- Not settled, do not write: deploy to the project's server without asking when its SSH keys are in the folder and the gate is clean. It conflicts with E08 (every production deploy needs approval).
-- Ideas, not rules: a resume command for sessions that stopped mid-way; an ask / do-not-ask approval setting per program.
+## Not done
+- Version bump, CHANGELOG, README rewrite, the 147 inbox lessons, TonalDepth gate check, rule conflict checker, usage log, MCP list.
+- Not verified in the live app: the route guard's `updatedInput` fill; the `inbox` branch flow; the consolidate skill; the installer on a real machine.
 
 The text below is the old handoff; names and remotes in it describe `setupClaude`.
 

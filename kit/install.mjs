@@ -8,8 +8,8 @@
 //   --apply-conflicts                   apply the conflict scan's line rewrites (default: report only)
 //   node kit/install.mjs --update-projects [--dry-run] [--adopt <CLAUDE.md>]   refresh the kit block in project CLAUDE.md files
 //   Every run also syncs skills with the master list (kit/registry/skills.json on main).
-// Options: --coding-root <dir>, --machine <name>, --device-prefix <air|mini|...>, --quiet, --dry-run
-//   --live-sync / --no-live-sync, --shared-root <dir>: live git sync between one person's Macs (kit/docs/two-macs.md)
+// Options: --coding-root <dir>, --machine <name>, --shared-root <dir|auto>, --quiet, --dry-run
+//   --shared-root <dir|auto>: the folder shared between this person's Macs (repo secrets live there)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -19,10 +19,7 @@ import {
 } from './lib/common.mjs';
 import { scanConflicts, restoreConflicts } from './lib/conflicts.mjs';
 import { checkRouting } from './lib/route.mjs';
-import * as LS from './lib/livesync.mjs';
-import { devicePrefix } from './lib/livesync.mjs';
-import { freeGB } from './lib/sweep.mjs';
-import { auditAll, liveConfig } from './scripts/livesync.mjs';
+import * as LS from './lib/git.mjs';
 import { helperList } from './scripts/gh-credential.mjs';
 
 const args = process.argv.slice(2);
@@ -50,11 +47,9 @@ function ensureLocalConfig() {
     devSites: cfg.devSites || [], customerApps: cfg.customerApps || {}, prodPatterns: cfg.prodPatterns || [],
     ownGitOwners: cfg.ownGitOwners || [], privateNames: cfg.privateNames || [], projects: cfg.projects || [],
     benchPath: cfg.benchPath || null, allowFable: cfg.allowFable ?? false,
-    devicePrefix: val('--device-prefix') || cfg.devicePrefix || devicePrefix(os.hostname()),
-    liveSync: has('--live-sync') ? true : has('--no-live-sync') ? false : cfg.liveSync ?? false,
     // --shared-root auto (or no value ever set): use <Syncthing "default" folder>/0000.codesync
     sharedRoot: val('--shared-root') === 'auto' ? undefined : val('--shared-root') || cfg.sharedRoot || undefined,
-    ...pick(cfg, ['worktreeRoot', 'lastModelProbe', 'liveSyncOptions', 'sweep']),
+    ...pick(cfg, ['worktreeRoot', 'lastModelProbe', 'protectedSites', 'allowUnsignedUpdates', 'skillsFromMain']),
   };
   if (!dry) { if (!exists(LOCAL_CFG)) recordCreated(LOCAL_CFG); saveLocalConfig(next); }
   return next;
@@ -68,7 +63,10 @@ function installPlugin(update) {
   const known = readJSON(path.join(CLAUDE_DIR, 'plugins', 'known_marketplaces.json'), {});
   update = update || (pluginVersion() && pluginVersion() !== kitVersion()); // a stale cache needs an update, even on a plain run
   let r;
-  if (!known[MKT]) r = claude('plugin', 'marketplace', 'add', REPO, '--scope', 'user');
+  // a marketplace entry that points at another folder (an older kit clone) is replaced by this one
+  const stale = known[MKT] && !JSON.stringify(known[MKT]).replace(/\\\\/g, '/').includes(kitPathFwd);
+  if (stale && !dry) { claude('plugin', 'marketplace', 'remove', MKT); update = true; }
+  if (!known[MKT] || stale) r = claude('plugin', 'marketplace', 'add', REPO, '--scope', 'user');
   else if (update) r = claude('plugin', 'marketplace', 'update', MKT);
   const list = claude('plugin', 'list').out;
   if (!list.includes(PLUGIN)) r = claude('plugin', 'install', PLUGIN, '--scope', 'user', '-y');
@@ -151,13 +149,12 @@ function refreshProjectMd(text, { adopt = false } = {}) {
 }
 function projectMds(root) {
   const skip = new Set();
-  try { const reg = LS.readRegistry(liveConfig().registry); for (const [rel, e] of Object.entries(reg?.repos || {})) if (e.mode === 'pull') skip.add(rel); } catch {}
   const files = new Set();
   for (const rel of LS.findRepos(root)) if (!skip.has(rel)) for (const f of ['CLAUDE.md', '.claude/CLAUDE.md']) { const p = path.join(root, rel, f); if (exists(p)) files.add(p); }
   try { for (const d of fs.readdirSync(root)) { const p = path.join(root, d, 'CLAUDE.md'); if (exists(p) && !skip.has(d)) files.add(p); } } catch {}
   return [...files].sort();
 }
-// Never touch work in progress: uncommitted edits to the file, a merge/rebase, or an open Claude session.
+// Never touch work in progress: uncommitted edits to the file, or a merge/rebase.
 function busyWhy(f) {
   const info = LS.repoInfo(path.dirname(f));
   if (!info) return null;
@@ -165,7 +162,6 @@ function busyWhy(f) {
   if (st && !st.startsWith('??')) return 'uncommitted edits';
   const b = LS.busy(info.gitDir);
   if (b) return `git ${b}`;
-  if (LS.activeSession(info.gitDir)) return 'open Claude session';
   return null;
 }
 function updateProjects() {
@@ -207,27 +203,12 @@ function skillSync() {
   return r.code === 0 ? (r.out || 'skills: in sync') : `skills: sync problem: ${(r.err || r.out).split('\n')[0]}. Retry: node kit/scripts/skills.mjs sync`;
 }
 
-// ---------- live git sync between one person's Macs (kit/docs/two-macs.md; opt-in: --live-sync) ----------
+// ---------- machine setup: git ship alias, GitHub credentials, shared paths; removes older kits' jobs ----------
 const LS_AGENT = 'in.mithtech.livesync', OLD_AGENT = 'in.mithtech.stignore';
 const plistPath = (label) => path.join(HOME, 'Library', 'LaunchAgents', `${label}.plist`);
 const SHIP = path.join(KIT, 'scripts', 'ship.mjs').replace(/\\/g, '/');
 const GH_CRED = path.join(KIT, 'scripts', 'gh-credential.mjs').replace(/\\/g, '/');
 const shipAlias = () => `!node "${SHIP}"`;
-function plistXml() {
-  const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-  <key>Label</key><string>${LS_AGENT}</string>
-  <key>ProgramArguments</key><array><string>${esc(process.execPath)}</string><string>${esc(path.join(KIT, 'scripts', 'livesync.mjs'))}</string><string>run</string><string>--quiet</string></array>
-  <key>StartInterval</key><integer>600</integer>
-  <key>RunAtLoad</key><true/>
-  <key>LowPriorityIO</key><true/>
-  <key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string><key>CLAUDE_CONFIG_DIR</key><string>${esc(CLAUDE_DIR)}</string></dict>
-  <key>StandardErrorPath</key><string>${esc(path.join(CLAUDE_DIR, 'mithtech-livesync.err.log'))}</string>
-</dict></plist>
-`;
-}
 const launchctl = (...a) => run('launchctl', a);
 function unloadAgent(label) {
   if (!exists(plistPath(label))) return false;
@@ -235,16 +216,17 @@ function unloadAgent(label) {
   fs.rmSync(plistPath(label), { force: true });
   return true;
 }
-function liveSyncSetup(cfg) {
-  if (dry) return 'live sync: dry run';
+function machineSetup(cfg) {
+  if (dry) return 'machine setup: dry run';
   const notes = [];
-  // v1.3.0 leftovers (Git Town flow, Syncthing ignore job); git-town itself stays installed
-  if (process.platform === 'darwin' && unloadAgent(OLD_AGENT)) notes.push('removed the old Syncthing ignore job');
+  // leftovers of older kits: the live sync job and its files (removed in v2), the v1.3.0 Syncthing ignore job and Git Town flow
+  if (process.platform === 'darwin') for (const a of [LS_AGENT, OLD_AGENT]) if (unloadAgent(a)) notes.push(`removed the old job ${a}`);
+  for (const n of ['mithtech-livesync.state.json', 'mithtech-livesync.log', 'mithtech-livesync.err.log']) if (exists(path.join(CLAUDE_DIR, n))) { fs.rmSync(path.join(CLAUDE_DIR, n), { force: true }); notes.push(`removed ${n}`); }
   for (const a of ['start', 'sync', 'flow-setup']) if (/flow\.mjs/.test(run('git', ['config', '--global', `alias.${a}`]).out)) run('git', ['config', '--global', '--unset', `alias.${a}`]);
-  if (run('git', ['config', '--global', 'git-town.branch-prefix']).out === `${cfg.devicePrefix}/`) run('git', ['config', '--global', '--unset', 'git-town.branch-prefix']);
+  if (cfg.devicePrefix && run('git', ['config', '--global', 'git-town.branch-prefix']).out === `${cfg.devicePrefix}/`) run('git', ['config', '--global', '--unset', 'git-town.branch-prefix']);
   run('git', ['config', '--global', 'alias.ship', shipAlias()]);
   notes.push('git ship alias');
-  // github.com credentials by repo owner (scripts/gh-credential.mjs): live sync reaches every account's private repos
+  // github.com credentials by repo owner (scripts/gh-credential.mjs): git reaches every account's private repos
   if (run('gh', ['--version']).code === 0) {
     const key = 'credential.https://github.com.helper', want = `!node "${GH_CRED}"`;
     const have = run('git', ['config', '--global', '--get-all', key]).out.split('\n');
@@ -260,69 +242,19 @@ function liveSyncSetup(cfg) {
   const s = readJSON(SETTINGS, {});
   const env = { ...(s.env || {}) };
   if (cfg.codingRoot) env.CODING_ROOT = cfg.codingRoot;
-  const sharedRoot = liveConfig(cfg).shared;
+  const sharedRoot = LS.sharedRoot(cfg, HOME);
   if (sharedRoot) env.SHARED_ROOT = sharedRoot; else delete env.SHARED_ROOT;
   if (JSON.stringify(env) !== JSON.stringify(s.env || {})) { backup(SETTINGS); writeJSON(SETTINGS, { ...s, env }); notes.push('CODING_ROOT in settings'); }
-  if (process.platform === 'darwin') {
-    if (cfg.liveSync) {
-      const xml = plistXml();
-      const loaded = launchctl('print', `gui/${process.getuid()}/${LS_AGENT}`).code === 0;
-      if (readText(plistPath(LS_AGENT)) !== xml || !loaded) {
-        fs.mkdirSync(path.dirname(plistPath(LS_AGENT)), { recursive: true });
-        if (!exists(plistPath(LS_AGENT))) recordCreated(plistPath(LS_AGENT));
-        launchctl('bootout', `gui/${process.getuid()}/${LS_AGENT}`);
-        fs.writeFileSync(plistPath(LS_AGENT), xml);
-        const r = launchctl('bootstrap', `gui/${process.getuid()}`, plistPath(LS_AGENT));
-        notes.push(r.code === 0 ? 'live sync job loaded (every 10 min)' : `launchd: ${(r.err || r.out).split('\n')[0]}`);
-      }
-      for (const tool of ['pnpm', 'gh']) if (run(tool, ['--version']).code !== 0 && run('brew', ['--version']).code === 0) {
-        const b = run('brew', ['install', tool], { timeout: 600000 });
-        notes.push(b.code === 0 ? `${tool} installed` : `${tool} install failed`);
-      }
-    } else if (unloadAgent(LS_AGENT)) notes.push('live sync job removed (liveSync is off)');
-  }
-  return `live sync: ${cfg.liveSync ? 'on' : 'off'}; ${notes.join('; ')}`;
+  return `machine setup: ${notes.join('; ') || 'nothing to change'}`;
 }
-function liveSyncDoctor(cfg) {
+function machineDoctor() {
   const out = [];
   const ok = (b, m) => out.push(`${b ? 'ok  ' : 'FAIL'} ${m}`);
-  const warn = (b, m) => out.push(`${b ? 'ok  ' : 'warn'} ${m}`);
   ok(run('git', ['config', '--global', 'alias.ship']).out === shipAlias(), 'git ship alias points at this kit');
-  ok(!exists(plistPath(OLD_AGENT)), exists(plistPath(OLD_AGENT)) ? 'old Syncthing ignore job still installed; run node kit/install.mjs' : 'no v1.3.0 leftovers');
-  if (!cfg.liveSync) { out.push('ok   live sync: off on this machine (opt in with --live-sync)'); return out; }
-  for (const tool of ['gh', 'pnpm', 'scalar']) { const r = run(tool, [tool === 'scalar' ? 'version' : '--version']); (tool === 'scalar' ? warn : ok)(r.code === 0, `${tool}: ${r.code === 0 ? r.out.split('\n')[0] : 'not installed'}`); }
-  ok(!!cfg.devicePrefix, `device prefix: ${cfg.devicePrefix || 'not set'}`);
-  const s = readJSON(SETTINGS, {});
-  ok(s.env?.CODING_ROOT === cfg.codingRoot, `CODING_ROOT in settings: ${s.env?.CODING_ROOT || 'missing'}`);
-  const shared = liveConfig(cfg).shared;
-  ok(!!shared && exists(shared), `shared root: ${shared || 'none (no Syncthing "default" folder; or set --shared-root <dir>)'}${shared && !exists(shared) ? ' (missing; create it)' : ''}${cfg.sharedRoot ? ' (explicit)' : ' (Syncthing "default"/0000.codesync)'}`);
-  ok(s.env?.SHARED_ROOT === shared, `SHARED_ROOT in settings: ${s.env?.SHARED_ROOT || 'missing'}${s.env?.SHARED_ROOT === shared ? '' : '; run node kit/install.mjs'}`);
-  const inSt = !!shared && LS.syncthingFolders(HOME).some((f) => path.resolve(shared).startsWith(path.resolve(f) + path.sep) || path.resolve(shared) === path.resolve(f));
-  warn(inSt, inSt ? 'shared root is inside a Syncthing folder' : 'shared root is not inside a Syncthing folder (the other Mac will not see the registry)');
-  if (process.platform === 'darwin') ok(launchctl('print', `gui/${process.getuid()}/${LS_AGENT}`).code === 0, 'live sync job loaded (every 10 min)');
-  const sweepRoots = cfg.sweep?.targetRoots || [], freeHome = freeGB(HOME);
-  warn(sweepRoots.length > 0, sweepRoots.length ? `disk sweep: ${sweepRoots.length} build target root(s)${freeHome == null ? '' : `; ${Math.round(freeHome)} GB free`}` : 'disk sweep: no build target roots on this Mac; add one with node kit/scripts/livesync.mjs sweep --add-root <dir>');
-  if (!cfg.codingRoot || !exists(cfg.codingRoot)) { out.push(`warn coding root ${cfg.codingRoot || '(unset)'} not mounted; repo checks skipped`); return out; }
-  const st = LS.syncthingFolders(HOME).filter((f) => path.resolve(f) === path.resolve(cfg.codingRoot) || path.resolve(cfg.codingRoot).startsWith(path.resolve(f) + path.sep) || path.resolve(f).startsWith(path.resolve(cfg.codingRoot) + path.sep));
-  ok(!st.length, st.length ? `Syncthing still shares ${st.join(', ')}; remove it (code moves only through git)` : 'Syncthing does not share the coding folder');
-  if (shared && exists(shared)) {
-    const file = LS.registryFile(shared);
-    const { repos, copies } = LS.readRegistry(file);
-    const local = LS.findRepos(cfg.codingRoot).filter((r) => git(path.join(cfg.codingRoot, r), 'remote', 'get-url', 'origin').code === 0);
-    const missing = local.filter((r) => !repos[r]);
-    ok(exists(file) && !missing.length, !exists(file) ? 'registry missing; run node kit/scripts/livesync.mjs register --mode off' : missing.length ? `registry lacks ${missing.length} repo(s): ${missing.slice(0, 3).join(', ')}; run livesync.mjs register` : `registry covers ${local.length} local repos (${Object.values(repos).filter((e) => e.mode === 'live').length} live)`);
-    warn(!copies.length, copies.length ? `${copies.length} Syncthing conflict copies of repos.json (merged on the next job run)` : 'no registry conflict copies');
-    const paused = Object.keys(repos).filter((r) => { const i = LS.repoInfo(path.join(cfg.codingRoot, r)); return i && LS.pausedReason(i.gitDir); });
-    ok(!paused.length, paused.length ? `paused repos: ${paused.join(', ')} (open a session there; Claude helps clear it)` : 'no paused repos');
-  }
-  const t0 = Date.now();
-  const audit = auditAll(cfg.codingRoot);
-  const work = audit.filter((a) => a.items.length), oldWt = audit.filter((a) => a.oldWorktrees.length);
-  warn(!work.length, work.length ? `unpushed or uncommitted work in ${work.length} repo(s), e.g. ${work.slice(0, 3).map((a) => `${a.rel} (${a.items[0]})`).join(', ')}; full list: livesync.mjs audit (check before any destructive step)` : `every repo committed and pushed (${Math.round((Date.now() - t0) / 1000)} s)`);
-  warn(!oldWt.length, oldWt.length ? `worktrees older than 1 day in ${oldWt.length} repo(s), e.g. ${oldWt[0].oldWorktrees[0]}` : 'no worktrees older than 1 day');
+  const old = [LS_AGENT, OLD_AGENT].filter((a) => exists(plistPath(a)));
+  ok(!old.length, old.length ? `old kit job still installed (${old.join(', ')}); run node kit/install.mjs` : 'no old kit jobs');
   return out;
 }
-
 
 // ---------- doctor ----------
 function doctor() {
@@ -383,7 +315,7 @@ function doctor() {
   const rc = run(process.execPath, [path.join(KIT, 'scripts', 'rules.mjs'), '--check']);
   ok(rc.code === 0, `RULES.md and skill rule blocks ${rc.code === 0 ? 'in sync' : 'stale: ' + rc.err}`);
   ok(exists(GLOBAL_MD) && readText(GLOBAL_MD).includes(KS), 'global CLAUDE.md has the kit block');
-  out.push(...liveSyncDoctor(cfg));
+  out.push(...machineDoctor());
   out.push(...conflicts());
   return out;
 }
@@ -439,7 +371,7 @@ else {
   out.push(`kit v${kitVersion()} on ${cfg.machine} (${process.platform}); coding root ${cfg.codingRoot}`);
   out.push(`${installPlugin(has('--update'))}; ${mergeSettings()}; ${writeGlobalMd()}`);
   out.push(...conflicts());
-  out.push(liveSyncSetup(cfg));
+  out.push(machineSetup(cfg));
   out.push(skillSync());
 }
 if (!quiet || out.some((l) => l.startsWith('FAIL'))) console.log(out.join('\n'));

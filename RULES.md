@@ -6,6 +6,7 @@ Generated from `kit/rules.json` by `node kit/scripts/rules.mjs`; edit that file,
 
 ## Session start
 - E17: At session start read the project CLAUDE.md, then HANDOFF.md, then only the docs the task needs. Load the stack skill before changing code; add enterprise-core for money, permissions or data. The repo's own workflow wins over the kit's. A task matching a recipe in `<kit>/patterns/` is size S. *Why: Project facts live in the repo, not in the kit; a second workflow beside the repo's own causes conflicting instructions.*
+- E33: Run commands yourself. Hand a command to the user only when you cannot run it, and say why. *Why: The owner asked for this repeatedly; a command handed over is work handed back.*
 
 ## Reuse and single owner
 - E01: Before building, check the project index, the catalogue (`<kit>/../catalog/`), installed apps, plugins, components and built-in features. If something exists or extends easily, stop and say what and where. One owner per master record and setting: link, never copy. No new dependency without approval. *Why: Duplicate fields, DocTypes and dependencies are the costliest mistakes to undo.* *Enforced by: dupcheck; guard ask (new dependency).*
@@ -21,8 +22,8 @@ Generated from `kit/rules.json` by `node kit/scripts/rules.mjs`; edit that file,
 - E25: Build every UI with TonalDepth (`<coding root>/tonaldepth`, npm `@mithtech-bengaluru/tonaldepth-*`): its tokens, Mithtech colours, subtle claymorphism, light and dark modes. No raw colours, no outline-only depth, no native `<select>`: use the TonalDepth Select, Combobox or DropdownMenu. Copy this rule into every UI brief. *Why: One design system, one version: raw colours and native controls drift from it at once.* *Enforced by: tonaldepth check (gate).*
 
 ## Git and branches
-- E07: Never force-push or push --all/--mirror. Never push, merge, publish or delete a branch without the user's yes, except the live-sync push of `wip`. Run the gate before every push to main and put the result in the PR body; `git ship` does both. Use no paid host features (Actions, required checks, Codespaces, Copilot). *Why: A push or merge cannot be taken back once others have fetched it.* *Enforced by: guard; settings deny; git ship.*
-- E13: Live-sync repos (`<kit>/docs/two-macs.md`): work on `wip`; hooks commit and push it each turn unless `.claude/no-sync` exists. Orchestrated programs use `feat/<slug>` and `unit/...`. On PAUSED, tell the user first. Never commit a `*.sync-conflict-*` file. In a checkout shared with other sessions, edit only your files; never stash, reset or switch branch. *Why: One branch model per situation; sessions that share a checkout can destroy each other's work.* *Enforced by: livesync; guard (sync-conflict files, destructive git).*
+- E07: Never force-push or push --all/--mirror. Never push, merge, publish or delete a branch without the user's yes; a request to consolidate is that yes for its own merges and pushes. Run the gate before every push to main and put the result in the PR body; `git ship` does both for a feature branch. Use no paid host features (Actions, required checks, Codespaces, Copilot). *Why: A push or merge cannot be taken back once others have fetched it.* *Enforced by: guard; settings deny; git ship.*
+- E32: Work on the repo's main branch. Parallel work may use worktrees and branches. End every program or parallel task with consolidate (`/mithtech:consolidate`): one branch, worktrees removed, finished sessions deleted (not archived), no work lost. Work another session owns is not yours to touch: edit only your files; never stash, reset or switch branch in a shared checkout; pull and read the other side before any push. *Why: Leftover worktrees, branches and sessions hide unfinished work; two sessions on one checkout destroy each other's work.* *Enforced by: consolidate skill; guard (destructive git).*
 
 ## Production and data
 - E08: Get explicit approval before every production deploy and every production data change. *Why: Production mistakes reach customers.* *Enforced by: guard ask.*
@@ -35,7 +36,7 @@ Generated from `kit/rules.json` by `node kit/scripts/rules.mjs`; edit that file,
 - E09: Never edit vendored code: frappe, erpnext, hrms, india_compliance, other third-party apps, our forks of them, @medusajs core, node_modules, generated code. *Why: An edit to vendored code is lost on the next upgrade, or blocks it.* *Enforced by: guard; settings deny.*
 
 ## Testing and done
-- E06: Run targeted tests as you work and the full gate once before pushing. Add a regression test for every bug fixed. Done means: the gate passes locally and every approved requirement is built and tested, with no stub or mock in shipped code. Then update the status and record lessons (`node <kit>/scripts/contribute.mjs lesson ...`; saved locally until the user sends them). *Why: "Done" must mean the same thing every time.* *Enforced by: git ship.*
+- E06: Run targeted tests as you work and the full gate once before pushing. Add a regression test for every bug fixed. Done means: the gate passes locally, every approved requirement is built and tested with no stub or mock in shipped code, and you have checked the result yourself on the real target (browser, server). Then update the status and record lessons (`node <kit>/scripts/contribute.mjs lesson ...`; saved locally until the user sends them). *Why: "Done" must mean the same thing every time.* *Enforced by: git ship.*
 - E26: Before a test that drives or captures the screen, move every monitor to an empty desktop (Mission Control). Never test over open windows. Copy this rule into every GUI-test brief. *Why: A screen test over open windows clicks and captures the wrong things.*
 
 ## Tokens
@@ -69,6 +70,7 @@ Generated from `kit/rules.json` by `node kit/scripts/rules.mjs`; edit that file,
 - F23: Run `bench build --app <app>` only for the app you changed.
 - F24: Run the drift check (`node <kit>/driftcheck.mjs <site>`) before every production release and weekly on live customer sites. *(reference)*
 - F25: Keep a generic app on a feature branch until every requirement ID in its approved spec is built and tested. *(reference)*
+- F26: Reuse one demo or dev site. Create a new site only when the work conflicts with what is on it. *Why: Each extra site costs disk, setup time and a place for stale data.*
 
 ## Medusa (skill medusa-dev)
 - M01: Name every Mithtech plugin, module or extension `mithusa-<name>`. Show users only the product name in admin labels, page titles and the README.

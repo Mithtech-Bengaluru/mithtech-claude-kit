@@ -54,6 +54,7 @@ Never read the raw spec yourself. Run an intake unit (route `intake`): it splits
 - SHIP: merge the remote main into `feat/<slug>` first (keep the approved version), then push `feat/<slug>` and open a PR with the gate result (rule E07). Push main only after the gate passes and the user says yes. Deploy to staging if the project's CLAUDE.md defines it. Production follows rule E08.
 - LEARN: at program end the checker records lessons (section "Lessons" in the checker agent) with `node <kit>/scripts/contribute.mjs lesson ...`.
 - CLEANUP (ask once per wave: "Remove the merged units' worktrees, branches and sessions?"; route `light`, cleanup agent): after the user's yes, right after each unit merges and passes the gate, remove its worktree (`target/` first), its `unit/<slug>/<unit>` branch, and any Claude session that worked only on that unit. Keep a unit that is blocked, running or unmerged. At wave end, merge every remaining done unit into `feat/<slug>` so one branch holds all the work. Never delete `feat/<slug>`, main or the orchestrator session.
+- CONSOLIDATE: after the last wave merges and passes the gate, run the consolidate skill for the repo (rule E32), or offer it when the user has not asked for the program to be closed. It leaves one branch, no worktrees and no finished sessions.
 
 ## 7. Final report (max 8 lines)
 Branch, commits, gate result, deploy status, pending items, risks, tokens used vs budget (sum of `tokens.log`).

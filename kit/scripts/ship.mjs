@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// git ship: put the finished work of the sync branch (wip) or a feature branch on main as one commit.
+// git ship: put the finished work of a feature branch on main as one commit.
 //   git ship [--gate "<cmd>"] [--no-gate] [--title "<t>"] [--dry-run]
-// Steps: sync the branch, merge the latest main into it, run the local gate, push, open a PR with the
-// gate result (the gate runs locally), squash-merge it, then merge main back into wip so both Macs go on
-// without a force-push. A feature branch is deleted after the merge. Never pushes main itself.
+// Steps: merge the latest main into the branch, run the local gate, push the branch, open a PR with the
+// gate result (the gate runs locally), squash-merge it, delete the branch and return to main.
+// Never pushes main itself. Commit your work first: ship does not commit for you.
 // GitHub remotes use gh; any other origin is treated as Forgejo (API token from `git credential fill`
 // for that host, or FORGEJO_TOKEN).
 import fs from 'node:fs';
@@ -11,8 +11,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readJSON } from '../lib/common.mjs';
-import { g, syncRepo, busy, repoInfo, DEFAULTS } from '../lib/livesync.mjs';
-import { liveConfig, entryFor } from './livesync.mjs';
+import { g, busy, repoInfo } from '../lib/git.mjs';
 
 // Gate command: --gate flag, then .claude/gate (first non-comment line), then the npm "gate" script.
 export function findGate(top, flag) {
@@ -82,10 +81,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const info = repoInfo(process.cwd());
   if (!info) die('not inside a git repo');
   const top = info.dir;
-  const c = liveConfig();
-  const e = entryFor(c, top);
-  const main = e?.main || g(top, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD').out.replace(/^origin\//, '') || 'main';
-  const wip = c.branch || DEFAULTS.branch;
+  const main = g(top, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD').out.replace(/^origin\//, '') || 'main';
   const branch = info.branch;
   const dry = has('--dry-run');
   const sh = (cmd, a) => spawnSync(cmd, a, { cwd: top, stdio: 'inherit' }).status ?? 1;
@@ -96,17 +92,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const fj = gh ? null : forgejoRepo(originUrl);
   const fjToken = fj ? forgejoToken(fj.host) : null;
   if (fj && !fjToken) die(`no Forgejo token for ${fj.host}: store one with git credential (or set FORGEJO_TOKEN)`);
-  if (!branch || branch === main) die(`ship runs on ${wip} or a feature branch, not ${branch || 'a detached HEAD'}`);
+  if (!branch || branch === main) die(`ship runs on a feature branch, not ${branch || 'a detached HEAD'}`);
   if (busy(info.gitDir)) die(`finish the git operation in progress first (${busy(info.gitDir)})`);
   if (/\.sync-conflict-/.test(g(top, 'ls-files').out)) die('a *.sync-conflict-* file is committed; remove it first');
 
-  // 1. commit and sync the branch (same safety checks as the live sync job)
-  if (!dry) {
-    const s = syncRepo(top, { ...c, mode: 'live', main, remote: e?.remote, noIdle: true, ignoreSessions: true, force: true });
-    if (['paused', 'error'].includes(s.status)) die(`sync: ${s.note}. Fix it, run livesync.mjs resume, then ship again`);
-    if (s.status === 'offline') die(`offline: ${s.note}`);
-    if (s.refused.length) console.log(`ship: not committed (secret or too big): ${s.refused.map((f) => f.path).join(', ')}`);
-  }
+  // 1. the work must be committed
+  if (!dry && g(top, 'status', '--porcelain', '--untracked-files=no').out) die('uncommitted changes: commit them first');
   // 2. latest main into the branch
   if (g(top, 'fetch', '--quiet', 'origin').code) die('fetch failed');
   if (!dry && Number(g(top, 'rev-list', '--count', `HEAD..origin/${main}`).out || 0)) {
@@ -136,27 +127,21 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   // 4. push, PR, squash-merge
   if (g(top, 'push', '-q', '-u', 'origin', `HEAD:refs/heads/${branch}`).code) die(`push of ${branch} failed`);
   if (fj) {
-    const err = await forgejoShip(fj, fjToken, { main, branch, title, body, deleteBranch: branch !== wip });
+    const err = await forgejoShip(fj, fjToken, { main, branch, title, body, deleteBranch: true });
     if (err) die(err);
   } else {
     const state = spawnSync('gh', ['pr', 'view', branch, ...R, '--json', 'state', '-q', '.state'], { cwd: top, encoding: 'utf8' }).stdout?.trim();
     if (state === 'OPEN') { if (sh('gh', ['pr', 'edit', branch, ...R, '--title', title, '--body', body])) die('could not update the PR'); }
     else if (sh('gh', ['pr', 'create', ...R, '--base', main, '--head', branch, '--title', title, '--body', body])) die('could not open the PR');
-    if (sh('gh', ['pr', 'merge', branch, ...R, '--squash', ...(branch === wip ? [] : ['--delete-branch'])])) die('merge failed; the PR stays open');
+    if (sh('gh', ['pr', 'merge', branch, ...R, '--squash', '--delete-branch'])) die('merge failed; the PR stays open');
   }
-  // 5. main back into wip (identical content, so a clean merge), or back to wip after a feature branch
-  g(top, 'fetch', '--quiet', 'origin');
-  if (branch !== wip) {
-    if (!info.linked) {
-      const sw = g(top, 'switch', '-q', wip).code ? g(top, 'switch', '-q', '-c', wip, '--track', `origin/${wip}`) : { code: 0 };
-      if (sw.code) g(top, 'switch', '-q', '-c', wip, `origin/${main}`);
-      g(top, 'branch', '-q', '-D', branch);
-    }
+  // 5. back to main with the shipped commit; the local branch goes
+  g(top, 'fetch', '--quiet', '--prune', 'origin');
+  if (!info.linked) {
+    const sw = g(top, 'switch', '-q', main);
+    if (sw.code) die(`shipped, but could not switch to ${main}: ${sw.err.split('\n')[0]}`);
+    g(top, 'merge', '--ff-only', '-q', `origin/${main}`);
+    g(top, 'branch', '-q', '-D', branch);
   }
-  if (!info.linked || branch === wip) {
-    const m = g(top, 'merge', '--no-edit', '-q', `origin/${main}`);
-    if (m.code) die(`shipped, but merging ${main} back into ${wip} has conflicts; resolve and commit (live sync pushes it)`);
-    g(top, 'push', '-q', '-u', 'origin', `HEAD:refs/heads/${wip}`);
-  }
-  console.log(`ship: ${branch} is on ${main} as one commit${info.linked ? '; remove this worktree when done' : `; ${wip} continues from ${main}`}`);
+  console.log(`ship: ${branch} is on ${main} as one commit${info.linked ? '; remove this worktree and its branch when done (consolidate does it)' : `; you are on ${main}`}`);
 }

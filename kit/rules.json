@@ -1,5 +1,5 @@
 {
-  "_doc": "Single source of every kit rule and lesson. `node kit/scripts/rules.mjs` generates RULES.md, the global CLAUDE.md template (groups with skill null: they apply to every session), the rule and lesson blocks in the stack skills and each skill's reference.md. Edit here only; other files cite rule ids. A rule has one text, a reason (`why`, shown in RULES.md only) and an optional `check` naming the hook, gate or checker that enforces it; a rule with no check is a judgement rule. `ref: true` puts a rare stack rule in the skill's reference.md, read on demand. Ids never change; a merged rule leaves a gap (merged in v2: E02 E05 E11 E12 E16 E18 E19 E21 E23 E24 E29 E30 E31 N01 C01 C04 C05 C06 C07 C08 M02 N05 R03 O02 O03 B11).",
+  "_doc": "Single source of every kit rule and lesson. `node kit/scripts/rules.mjs` generates RULES.md, the global CLAUDE.md template (groups with skill null: they apply to every session), the rule and lesson blocks in the stack skills and each skill's reference.md. Edit here only; other files cite rule ids. A rule has one text, a reason (`why`, shown in RULES.md only) and an optional `check` naming the hook, gate or checker that enforces it; a rule with no check is a judgement rule. `ref: true` puts a rare stack rule in the skill's reference.md, read on demand. Ids never change; a merged rule leaves a gap (merged in v2: E02 E05 E11 E12 E13 E16 E18 E19 E21 E23 E24 E29 E30 E31 N01 C01 C04 C05 C06 C07 C08 M02 N05 R03 O02 O03 B11).",
   "groups": [
     {
       "id": "session",
@@ -10,6 +10,11 @@
           "id": "E17",
           "text": "At session start read the project CLAUDE.md, then HANDOFF.md, then only the docs the task needs. Load the stack skill before changing code; add enterprise-core for money, permissions or data. The repo's own workflow wins over the kit's. A task matching a recipe in `<kit>/patterns/` is size S.",
           "why": "Project facts live in the repo, not in the kit; a second workflow beside the repo's own causes conflicting instructions."
+        },
+        {
+          "id": "E33",
+          "text": "Run commands yourself. Hand a command to the user only when you cannot run it, and say why.",
+          "why": "The owner asked for this repeatedly; a command handed over is work handed back."
         }
       ]
     },
@@ -76,15 +81,15 @@
       "rules": [
         {
           "id": "E07",
-          "text": "Never force-push or push --all/--mirror. Never push, merge, publish or delete a branch without the user's yes, except the live-sync push of `wip`. Run the gate before every push to main and put the result in the PR body; `git ship` does both. Use no paid host features (Actions, required checks, Codespaces, Copilot).",
+          "text": "Never force-push or push --all/--mirror. Never push, merge, publish or delete a branch without the user's yes; a request to consolidate is that yes for its own merges and pushes. Run the gate before every push to main and put the result in the PR body; `git ship` does both for a feature branch. Use no paid host features (Actions, required checks, Codespaces, Copilot).",
           "why": "A push or merge cannot be taken back once others have fetched it.",
           "check": "guard; settings deny; git ship"
         },
         {
-          "id": "E13",
-          "text": "Live-sync repos (`<kit>/docs/two-macs.md`): work on `wip`; hooks commit and push it each turn unless `.claude/no-sync` exists. Orchestrated programs use `feat/<slug>` and `unit/...`. On PAUSED, tell the user first. Never commit a `*.sync-conflict-*` file. In a checkout shared with other sessions, edit only your files; never stash, reset or switch branch.",
-          "why": "One branch model per situation; sessions that share a checkout can destroy each other's work.",
-          "check": "livesync; guard (sync-conflict files, destructive git)"
+          "id": "E32",
+          "text": "Work on the repo's main branch. Parallel work may use worktrees and branches. End every program or parallel task with consolidate (`/mithtech:consolidate`): one branch, worktrees removed, finished sessions deleted (not archived), no work lost. Work another session owns is not yours to touch: edit only your files; never stash, reset or switch branch in a shared checkout; pull and read the other side before any push.",
+          "why": "Leftover worktrees, branches and sessions hide unfinished work; two sessions on one checkout destroy each other's work.",
+          "check": "consolidate skill; guard (destructive git)"
         }
       ]
     },
@@ -140,7 +145,7 @@
       "rules": [
         {
           "id": "E06",
-          "text": "Run targeted tests as you work and the full gate once before pushing. Add a regression test for every bug fixed. Done means: the gate passes locally and every approved requirement is built and tested, with no stub or mock in shipped code. Then update the status and record lessons (`node <kit>/scripts/contribute.mjs lesson ...`; saved locally until the user sends them).",
+          "text": "Run targeted tests as you work and the full gate once before pushing. Add a regression test for every bug fixed. Done means: the gate passes locally, every approved requirement is built and tested with no stub or mock in shipped code, and you have checked the result yourself on the real target (browser, server). Then update the status and record lessons (`node <kit>/scripts/contribute.mjs lesson ...`; saved locally until the user sends them).",
           "why": "\"Done\" must mean the same thing every time.",
           "check": "git ship"
         },
@@ -283,6 +288,11 @@
           "id": "F25",
           "text": "Keep a generic app on a feature branch until every requirement ID in its approved spec is built and tested.",
           "ref": true
+        },
+        {
+          "id": "F26",
+          "text": "Reuse one demo or dev site. Create a new site only when the work conflicts with what is on it.",
+          "why": "Each extra site costs disk, setup time and a place for stale data."
         }
       ]
     },

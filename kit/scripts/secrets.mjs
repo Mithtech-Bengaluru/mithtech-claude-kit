@@ -7,8 +7,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { g, repoInfo, secretName, findRepos } from '../lib/livesync.mjs';
-import { liveConfig } from './livesync.mjs';
+import { g, repoInfo, secretName, findRepos, sharedRoot } from '../lib/git.mjs';
+import { HOME, localConfig } from '../lib/common.mjs';
 
 const SKIP = new Set(['node_modules', '.git', '.venv', 'venv', 'env', 'target', '.next', 'dist', '.turbo']);
 export const secretsDir = (shared, rel) => path.join(shared, 'secrets', ...rel.split('/'));
@@ -74,7 +74,8 @@ export function link(top, root, shared, { check = false } = {}) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const cmd = args[0], all = args.includes('--all'), dry = args.includes('--dry-run');
-  const c = liveConfig();
+  const cfg = localConfig();
+  const c = { root: process.env.CODING_ROOT || cfg.codingRoot || null, shared: sharedRoot(cfg, HOME) };
   if (!c.root || !c.shared) { console.error('secrets: set codingRoot and sharedRoot (node kit/install.mjs --shared-root <dir>)'); process.exit(1); }
   const tops = all ? findRepos(c.root).map((r) => path.join(c.root, r)) : [repoInfo(path.resolve(args.find((a, i) => i > 0 && !a.startsWith('--')) || process.cwd()))?.dir].filter(Boolean);
   if (!tops.length) { console.error('secrets: not inside a git repo'); process.exit(1); }

@@ -39,6 +39,7 @@ Apply rules E03, F03, F19 and F12. The customer app name comes from the local co
 - F21: Apply E06 with FrappeTestCase tests for every DocType you touch.
 - F22: Migrate only on dev and test sites, after a backup (E28). The guard enforces both.
 - F23: Run `bench build --app <app>` only for the app you changed.
+- F26: Reuse one demo or dev site. Create a new site only when the work conflicts with what is on it.
 - More: 6 rare rules in `reference.md` in this skill folder (F09, F11, F12, F20, F24, F25). Read it when the task touches them.
 <!-- kit-rules:frappe:end -->
 

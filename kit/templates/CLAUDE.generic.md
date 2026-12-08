@@ -27,4 +27,8 @@ Purpose: {{PURPOSE}}
 ## Gotchas (max 15 lines)
 {{GOTCHAS}}
 
+## Handoff and pending work
+- `HANDOFF.md`: current state, what is next, known risks. Update it when a task ends.
+- `pending_work/`: one short file per unfinished item. Delete the file when the item is done.
+
 {{KIT_BLOCK}}

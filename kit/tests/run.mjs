@@ -10,8 +10,7 @@ import { KIT } from '../lib/common.mjs';
 import { validate } from '../lib/inbox.mjs';
 import { validateRegistry } from '../lib/skills.mjs';
 import * as R from '../lib/route.mjs';
-import { liveSyncTests } from './livesync.mjs';
-import { sweepTests } from './sweep.mjs';
+import { gitTests } from './git.mjs';
 import { makeTmp, removeStale } from './tmp.mjs';
 
 const quiet = process.argv.includes('--quiet');
@@ -388,7 +387,7 @@ fs.rmSync(path.join(env.CLAUDE_CONFIG_DIR, 'mithtech-kit.local.json'), { force: 
 const sdc = spawnSync(process.execPath, [path.join(KIT, 'scripts', 'skills.mjs'), 'docs', '--check'], { encoding: 'utf8' });
 t('SKILLS.md in sync with the registry', sdc.status === 0, sdc.stderr.trim());
 
-// sync-conflict guard, git ship alias target, live sync
+// sync-conflict guard, git ship, secrets, credentials
 {
   fs.writeFileSync(path.join(repo, 'a.sync-conflict-20261117-1.md'), 'x');
   t('guard blocks git add of a sync-conflict file', bash('git add a.sync-conflict-20261117-1.md', repo).code === 2);
@@ -396,8 +395,7 @@ t('SKILLS.md in sync with the registry', sdc.status === 0, sdc.stderr.trim());
   t('guard allows git add of a normal file', bash('git add src/x.js', repo).code === 0);
   fs.rmSync(path.join(repo, 'a.sync-conflict-20261117-1.md'));
   t('guard allows git add -A when no conflict file', bash('git add -A', repo).code === 0);
-  t('guard allows pushing the sync branch', bash('git push origin wip', repo).code === 0);
-  await liveSyncTests(t, tmp, env);
+  await gitTests(t, tmp, env);
 }
 
 // project CLAUDE.md updater: marked blocks refresh, old template files need --adopt, other files stay
@@ -431,8 +429,6 @@ t('SKILLS.md in sync with the registry', sdc.status === 0, sdc.stderr.trim());
   t('project templates carry the kit block', fs.readdirSync(path.join(KIT, 'templates')).filter((f) => /^CLAUDE\..+\.md$/.test(f)).every((f) => fs.readFileSync(path.join(KIT, 'templates', f), 'utf8').includes('{{KIT_BLOCK}}')));
 }
 
-// disk sweep (interim, per Mac)
-sweepTests(t, tmp, env);
 
 // test temp folder: removed after a crash; stale leftovers removed
 {
