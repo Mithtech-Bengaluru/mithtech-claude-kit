@@ -17,7 +17,7 @@ import {
   KIT, REPO, HOME, CLAUDE_DIR, LOCAL_CFG, MANIFEST, CONFLICT_LOG, IS_WIN, readJSON, writeJSON, readText, exists,
   backup, recordCreated, run, git, localConfig, saveLocalConfig, kitVersion, semverCmp, today,
 } from './lib/common.mjs';
-import { scanConflicts, restoreConflicts } from './lib/conflicts.mjs';
+import { scanConflicts } from './lib/conflicts.mjs';
 import { checkRouting } from './lib/route.mjs';
 import * as LS from './lib/git.mjs';
 import { helperList } from './scripts/gh-credential.mjs';
@@ -337,9 +337,8 @@ function uninstall() {
     const rest = (md.slice(0, md.indexOf(KS)) + md.slice(md.indexOf(KE) + KE.length)).trim();
     if (!rest && m.created.includes(GLOBAL_MD)) fs.rmSync(GLOBAL_MD); else fs.writeFileSync(GLOBAL_MD, rest + '\n');
   }
-  const n = restoreConflicts();
   if (exists(LOCAL_CFG)) fs.rmSync(LOCAL_CFG);
-  return [`kit removed: plugin, ${Object.values(m.added || {}).flat().length} permission rule(s), CLAUDE.md block; ${n} conflict backup(s) restored.`, 'Backups (*.bak-<date>) are kept. Restart Claude Code.'];
+  return [`kit removed: plugin, ${Object.values(m.added || {}).flat().length} permission rule(s), CLAUDE.md block. No older settings file is restored.`, 'Backups (*.bak-<date>) are kept. Restart Claude Code.'];
 }
 
 // ---------- rollback: the previous release tag, then its own installer ----------

@@ -114,13 +114,3 @@ function firstMatch(text, r) {
   return l.trim().slice(0, 200);
 }
 
-// Restore every file the conflict pass changed (used by --uninstall).
-export function restoreConflicts() {
-  let n = 0;
-  for (const l of readText(CONFLICT_LOG).split('\n').filter(Boolean).reverse()) {
-    let o; try { o = JSON.parse(l); } catch { continue; }
-    if (o.backup && exists(o.backup)) { fs.copyFileSync(o.backup, o.file); n++; }
-    if (o.indexBackup && exists(o.indexBackup)) fs.copyFileSync(o.indexBackup, path.join(path.dirname(o.file), 'MEMORY.md'));
-  }
-  return n;
-}
