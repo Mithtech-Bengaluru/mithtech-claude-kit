@@ -72,12 +72,13 @@ export function validateRegistry(raw) {
 
 export const emptyRegistry = () => ({ version: 1, packs: [] });
 
-// The master list: origin/main of the kit clone (data only, no code runs from it); falls back
-// to the clone's file, then to the copy shipped inside the plugin.
+// The master list: the registry file of the installed release (the kit clone), so a registry change reaches a
+// Mac only with a release the user applied. With skillsFromMain in the local config it is read from
+// origin/main instead (data only, no code runs from it). Falls back to the copy shipped inside the plugin.
 export function loadRegistry(cfg = localConfig(), { fetch = true } = {}) {
   const repo = cfg.kitPath || REPO;
   let raw = null, from = '';
-  if (exists(path.join(repo, '.git'))) {
+  if (cfg.skillsFromMain && exists(path.join(repo, '.git'))) {
     if (fetch) git(repo, 'fetch', '--quiet', 'origin', '+refs/heads/main:refs/remotes/origin/main');
     const s = git(repo, 'show', `origin/main:${REGISTRY_REL}`);
     if (s.code === 0 && s.out) { raw = s.out; from = 'origin/main'; }

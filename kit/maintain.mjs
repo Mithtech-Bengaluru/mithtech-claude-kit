@@ -18,6 +18,9 @@ if (git(REPO, 'status', '--porcelain', '--untracked-files=no').out) die('the kit
 git(REPO, 'fetch', '--quiet', '--prune', 'origin', '+refs/heads/main:refs/remotes/origin/main');
 if (git(REPO, 'merge', '--ff-only', '--quiet', 'origin/main').code !== 0) die('local main is not a fast-forward of origin/main');
 
+// entries wait on the `inbox` branch (contribute.mjs flush); bring its files into this checkout
+const hasInbox = git(REPO, 'fetch', '--quiet', 'origin', '+refs/heads/inbox:refs/remotes/origin/inbox').code === 0;
+if (hasInbox && git(REPO, 'merge-base', '--is-ancestor', 'origin/inbox', 'HEAD').code !== 0 && git(REPO, 'merge', '--quiet', '--no-edit', 'origin/inbox').code !== 0) die('could not merge the inbox branch into main; merge it by hand first');
 const inboxFiles = fs.existsSync(path.join(REPO, 'inbox')) ? fs.readdirSync(path.join(REPO, 'inbox')).filter((f) => /^[\w.-]+\.json$/.test(f)).map((f) => `inbox/${f}`) : [];
 const rules = readJSON(path.join(KIT, 'rules.json'));
 rules.lessons ||= [];
@@ -87,4 +90,5 @@ const signed = !!git(REPO, 'config', 'user.signingkey').out;
 git(REPO, 'tag', signed ? '-s' : '-a', `v${next}`, '-m', msg);
 const push = git(REPO, 'push', '--quiet', '--atomic', 'origin', 'main', `v${next}`);
 if (push.code !== 0) die(`push failed: ${push.err.split('\n')[0]}. The commit and tag v${next} exist locally; fix the cause, then: git pull --rebase && git push --atomic origin main v${next}`);
+if (hasInbox) git(REPO, 'push', '--quiet', 'origin', 'main:refs/heads/inbox'); // fast-forward: inbox restarts from the release
 console.log(`released v${next}; ${inboxFiles.length} inbox file(s) processed. ${signed ? 'Tag signed.' : 'Tag not signed (set user.signingkey to sign).'}`);

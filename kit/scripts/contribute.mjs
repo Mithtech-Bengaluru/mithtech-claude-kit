@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Submits a lesson or catalogue entry as one small JSON file in inbox/ on main (the only branch),
-// pushed with your own GitHub login. The maintainer collects and clears inbox/ with maintain.mjs. Zero tokens.
+// Records a lesson or catalogue entry as one small JSON file in inbox/pending of the kit clone. Nothing leaves
+// this Mac until the user runs `flush`: that pushes the pending files to the `inbox` branch (never main, the
+// release branch), with your own git login. The maintainer collects them with maintain.mjs. Zero tokens.
 //   node kit/scripts/contribute.mjs lesson --stack frappe --cause kit-gap --lesson "..." --fix "..." --project <repo>
 //   node kit/scripts/contribute.mjs catalog --file catalog/<name>.json
-//   node kit/scripts/contribute.mjs flush        retry entries that could not be pushed
+//   node kit/scripts/contribute.mjs flush        send the pending entries (the user's decision; entries name projects)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -41,21 +42,23 @@ if (entry) {
   writeJSON(path.join(pending, name), v.entry);
 }
 
-// push every pending entry to main (the only branch) through a temporary worktree; retry if another computer pushed first
 const files = exists(pending) ? fs.readdirSync(pending).filter((f) => f.endsWith('.json')) : [];
 if (!files.length) process.exit(0);
+if (kind !== 'flush') { console.log(`saved in inbox/pending (${files.length} waiting). Nothing was sent. The user sends them with: node ${path.join(kitRepo, 'kit', 'scripts', 'contribute.mjs')} flush`); process.exit(0); }
+// push every pending entry to the inbox branch through a temporary worktree; retry if another computer pushed first
 let ok = false;
 for (let attempt = 0; attempt < 4 && !ok; attempt++) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mithtech-inbox-'));
   git(kitRepo, 'fetch', '--quiet', 'origin', '+refs/heads/main:refs/remotes/origin/main');
-  if (git(kitRepo, 'worktree', 'add', '--quiet', '--detach', tmp, 'origin/main').code === 0) {
+  const hasInbox = git(kitRepo, 'fetch', '--quiet', 'origin', '+refs/heads/inbox:refs/remotes/origin/inbox').code === 0;
+  if (git(kitRepo, 'worktree', 'add', '--quiet', '--detach', tmp, hasInbox ? 'origin/inbox' : 'origin/main').code === 0) {
     fs.mkdirSync(path.join(tmp, 'inbox'), { recursive: true });
     for (const f of files) fs.copyFileSync(path.join(pending, f), path.join(tmp, 'inbox', f));
     git(tmp, 'add', 'inbox');
     ok = git(tmp, 'commit', '--quiet', '-m', `inbox: ${files.length} entr${files.length === 1 ? 'y' : 'ies'} from ${machine}`).code === 0
-      && git(tmp, 'push', '--quiet', 'origin', 'HEAD:refs/heads/main').code === 0;
+      && git(tmp, 'push', '--quiet', 'origin', 'HEAD:refs/heads/inbox').code === 0;
   }
   git(kitRepo, 'worktree', 'remove', '--force', tmp);
 }
-if (ok) { for (const f of files) fs.rmSync(path.join(pending, f)); console.log(`sent ${files.length} entr${files.length === 1 ? 'y' : 'ies'} to main (inbox/)`); }
+if (ok) { for (const f of files) fs.rmSync(path.join(pending, f)); console.log(`sent ${files.length} entr${files.length === 1 ? 'y' : 'ies'} to the inbox branch`); }
 else console.log(`saved ${files.length} entr${files.length === 1 ? 'y' : 'ies'} in inbox/pending; push failed (check gh auth / org access). Retry: node kit/scripts/contribute.mjs flush`);

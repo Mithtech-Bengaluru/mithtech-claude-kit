@@ -4,6 +4,8 @@
 //   node kit/install.mjs --update       after a pull (also run by the self-updater)
 //   node kit/install.mjs --doctor [--probe-models]   checks and fixes new conflicts
 //   node kit/install.mjs --uninstall    remove the kit and restore backups
+//   node kit/install.mjs --rollback     go back to the previous release tag and re-install it
+//   --apply-conflicts                   apply the conflict scan's line rewrites (default: report only)
 //   node kit/install.mjs --update-projects [--dry-run] [--adopt <CLAUDE.md>]   refresh the kit block in project CLAUDE.md files
 //   Every run also syncs skills with the master list (kit/registry/skills.json on main).
 // Options: --coding-root <dir>, --machine <name>, --device-prefix <air|mini|...>, --quiet, --dry-run
@@ -408,6 +410,20 @@ function uninstall() {
   return [`kit removed: plugin, ${Object.values(m.added || {}).flat().length} permission rule(s), CLAUDE.md block; ${n} conflict backup(s) restored.`, 'Backups (*.bak-<date>) are kept. Restart Claude Code.'];
 }
 
+// ---------- rollback: the previous release tag, then its own installer ----------
+function rollback() {
+  const cur = `v${kitVersion()}`;
+  const tags = git(REPO, 'tag', '--list', 'v*').out.split('\n').filter((t) => /^v\d+\.\d+\.\d+$/.test(t)).sort(semverCmp);
+  const prev = tags.filter((t) => semverCmp(t, cur) < 0).at(-1);
+  if (!prev) return [`FAIL no release tag older than ${cur} in ${REPO}`];
+  if (git(REPO, 'status', '--porcelain', '--untracked-files=no').out) return [`FAIL ${REPO} has uncommitted changes; commit or stash them first`];
+  if (dry) return [`rollback: would move ${cur} -> ${prev} and re-install`];
+  const co = git(REPO, 'checkout', '--quiet', '--detach', prev);
+  if (co.code !== 0) return [`FAIL checkout ${prev}: ${co.err.split('\n')[0]}`];
+  const inst = run(process.execPath, [path.join(REPO, 'kit', 'install.mjs'), '--update', '--quiet'], { timeout: 120000 });
+  return [inst.code === 0 ? `rolled back ${cur} -> ${prev}. Restart Claude Code. Return to the newest release with: node kit/scripts/update.mjs --apply` : `FAIL files are at ${prev}, but its installer failed: run node kit/install.mjs --update`];
+}
+
 // ---------- main ----------
 const nodeMajor = Number(process.versions.node.split('.')[0]);
 if (nodeMajor < 20) { console.error(`Node ${process.versions.node} is too old; install Node 20 or newer.`); process.exit(1); }
@@ -415,6 +431,7 @@ if (!exists(CLAUDE_DIR)) fs.mkdirSync(CLAUDE_DIR, { recursive: true });
 
 let out = [];
 if (has('--uninstall')) out = uninstall();
+else if (has('--rollback')) out = rollback();
 else if (has('--update-projects')) out = updateProjects();
 else if (has('--doctor')) { ensureLocalConfig(); out = doctor(); }
 else {
@@ -426,7 +443,7 @@ else {
   out.push(skillSync());
 }
 if (!quiet || out.some((l) => l.startsWith('FAIL'))) console.log(out.join('\n'));
-if (!has('--doctor') && !has('--uninstall') && !has('--update-projects') && !quiet) {
+if (!has('--doctor') && !has('--uninstall') && !has('--rollback') && !has('--update-projects') && !quiet) {
   console.log('Account-level instructions (Claude Settings > Instructions) cannot be read by the kit: replace them with the 2-line kit pointer from README.md. Restart Claude Code.');
 }
 process.exit(out.some((l) => l.startsWith('FAIL')) ? 1 : 0);
