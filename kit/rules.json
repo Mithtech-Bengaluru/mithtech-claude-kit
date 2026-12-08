@@ -427,6 +427,12 @@
           "id": "P11",
           "text": "Estimate a cross-cutting rebuild at three times a feature unit and split it in two. Before reviewing a resumed unit, check each brief item against the diff.",
           "why": "A cross-cutting unit estimated at 110k tokens took 350k, and a paused unit looked finished from its history."
+        },
+        {
+          "id": "P12",
+          "text": "Check machine health with `node <kit>/scripts/health.mjs` before you start a session and after each unit ends. At hold (exit 1), start no new session and queue the units. At pause (exit 2), stop sessions in this order: read-only sessions, then the newest worker that has committed, then coordinators. Never stop a session during a merge, migrate or commit. A coordinator pauses only its own sessions; the director pauses across coordinators. Write each paused unit and its last commit in `status.md` and tell the user in one line. Resume one unit at a time, oldest first, when the check is ok.",
+          "why": "Seventeen sessions ran at once on one Mac with nothing that watched memory; heavy slots and the disk floor do not stop memory pressure or swap.",
+          "check": "health.mjs; worker.mjs refuses a start at hold or pause"
         }
       ]
     },

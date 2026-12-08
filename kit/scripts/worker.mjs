@@ -5,7 +5,8 @@
 //   node kit/scripts/worker.mjs <slug> <unit> --answer "<text>"   resume the unit with an answer
 //   node kit/scripts/worker.mjs <slug> <unit> --merged      after the unit merged: delete its build output folders
 // No cap on parallel units by default (`maxParallel` 0); heavy jobs queue on machine-wide slots instead (rule P01).
-// A unit never starts twice (P05) and never starts when the drive is below `minFreeGB` (P03).
+// A unit never starts twice (P05), never when the drive is below `minFreeGB` (P03), and never when the
+// machine health is at hold or pause (P12).
 // Model/effort come from lib/route.mjs: the brief's `Route:` line (a route id, or legacy model/effort) and `Floor:` line.
 // A unit that failed before is escalated by the ladder (retry once, raise one step, then park).
 // Usage is summed from stream-json; the unit is paused at 150% of its token estimate.
@@ -15,6 +16,7 @@ import { spawn } from 'node:child_process';
 import { KIT, readText, readJSON, exists, git, localConfig, IS_WIN } from '../lib/common.mjs';
 import { loadRouting, resolve, escalate, logRoute, floorIds } from '../lib/route.mjs';
 import { diskCheck } from '../lib/slots.mjs';
+import { check as healthCheck } from '../lib/health.mjs';
 
 const [slug, unitArg, ...rest] = process.argv.slice(2);
 const flag = (k) => rest.includes(k) || unitArg === k;
@@ -74,6 +76,8 @@ if (live.includes(u.unit)) { console.log(`${u.unit} | blocked | already running;
 if (maxPar > 0 && live.length >= maxPar && !live.includes(u.unit)) { console.log(`${u.unit} | blocked | ${live.length} units running (max ${maxPar}); start it after one finishes | 0 | none`); process.exit(0); }
 const disk = diskCheck(path.dirname(root), cfg);
 if (!disk.ok) { console.log(`${u.unit} | blocked | ${disk.free} GB free, below the ${disk.floor} GB floor (P03); delete merged units' build output first | 0 | disk`); process.exit(0); }
+const health = healthCheck(path.dirname(root), cfg);
+if (health.code > 0) { console.log(`${u.unit} | blocked | machine health ${health.level}: ${health.why.join('; ')} (P12); queue the unit and check again after a unit ends | 0 | health`); process.exit(0); }
 
 // worktree on unit/<slug>/<unit> from feat/<slug>
 const branch = `unit/${slug}/${u.unit}`;

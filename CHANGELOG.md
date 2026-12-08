@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.1
+- Rule P12 (machine health): check health before each session start and after each unit ends. Hold: start no new session. Pause: stop sessions (read-only first, then the newest committed worker, coordinators last; never during a merge, migrate or commit). Resume one unit at a time.
+- New `kit/scripts/health.mjs` (no tokens): free memory, swap, load per core and free disk; exit 0 ok, 1 hold, 2 pause. Thresholds in `health` in the local config. `worker.mjs` refuses a start at hold or pause.
+
 ## 2.2.0
 - Scrum on waves: each orchestrate wave is a sprint. `tracker.md` now holds the product backlog (only the user reorders it), a sprint goal per wave, the sprint review result and a Keep / Change / Action retro at each wave end (orchestrate section 4a).
 - Light TOGAF for M tasks: rule E04's mini pack covers vision, business, data owners, application placement, technology and risk, one line each. Template: the "Mini pack (size M)" section of `kit/templates/pack.md`. The full ADM stays with L in `gates.md`.
