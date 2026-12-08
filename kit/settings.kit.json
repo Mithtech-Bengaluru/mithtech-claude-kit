@@ -1,22 +1,23 @@
 {
-  "_doc": "Permission rules merged into ~/.claude/settings.json by install.mjs (verified syntax: Bash(cmd *), Read/Edit gitignore-style paths, ~/ = home). Deny rules apply in every mode, bypassPermissions included; the guard hook adds the cases rules cannot express (for example .env.example stays readable).",
+  "_doc": "Permission rules merged into ~/.claude/settings.json by install.mjs (verified syntax: Bash(cmd *), Read/Edit gitignore-style paths, ~/ = home). Deny rules apply in every mode, bypassPermissions included; the guard hook adds the cases rules cannot express (for example .env.example stays readable). Nothing that merges, discards work, runs an arbitrary project script, migrates, ships or pushes is pre-approved here.",
   "allow": [
     "Bash(git status *)", "Bash(git status)", "Bash(git diff *)", "Bash(git diff)", "Bash(git log *)", "Bash(git log)",
-    "Bash(git add *)", "Bash(git commit *)", "Bash(git branch *)", "Bash(git checkout *)", "Bash(git switch *)",
-    "Bash(git worktree *)", "Bash(git merge *)", "Bash(git fetch *)", "Bash(git show *)", "Bash(gh pr *)",
-    "Bash(npm install *)", "Bash(npm install)", "Bash(npm ci)", "Bash(npm run *)", "Bash(npm test *)", "Bash(npm test)",
-    "Bash(yarn install *)", "Bash(yarn install)", "Bash(yarn run *)", "Bash(yarn test *)",
-    "Bash(pnpm install *)", "Bash(pnpm install)", "Bash(pnpm run *)", "Bash(pnpm test *)",
+    "Bash(git add *)", "Bash(git commit *)", "Bash(git branch *)", "Bash(git switch *)",
+    "Bash(git worktree *)", "Bash(git fetch *)", "Bash(git show *)",
+    "Bash(gh pr view *)", "Bash(gh pr list *)", "Bash(gh pr diff *)", "Bash(gh pr checks *)", "Bash(gh pr status *)",
+    "Bash(npm install *)", "Bash(npm install)", "Bash(npm ci)", "Bash(npm test *)", "Bash(npm test)",
+    "Bash(yarn install *)", "Bash(yarn install)", "Bash(yarn test *)",
+    "Bash(pnpm install *)", "Bash(pnpm install)", "Bash(pnpm test *)",
     "Bash(cargo check *)", "Bash(cargo test *)", "Bash(cargo clippy *)", "Bash(cargo fmt *)", "Bash(cargo check)", "Bash(cargo test)",
     "Bash(go build *)", "Bash(go test *)", "Bash(go vet *)",
     "Bash(flutter analyze *)", "Bash(flutter analyze)", "Bash(flutter test *)", "Bash(flutter test)",
     "Bash(pytest *)", "Bash(pytest)", "Bash(ruff *)",
-    "Bash(bench build *)",
-    "Bash(npx medusa db:generate *)", "Bash(npx medusa db:migrate)", "Bash(npx medusa db:sync-links)",
+    "Bash(bench build --app *)",
+    "Bash(npx medusa db:generate *)",
     "Bash(offload ls *)", "Bash(offload ls)", "Bash(offload logs *)", "Bash(offload status *)", "Bash(offload status)", "Bash(offload doctor *)", "Bash(offload doctor)", "Bash(offload decide *)", "Bash(offload decide)",
     "Bash(docker ps *)", "Bash(docker ps)", "Bash(docker logs *)", "Bash(docker images *)", "Bash(docker inspect *)",
     "Bash(kubectl get *)", "Bash(kubectl describe *)", "Bash(kubectl logs *)",
-    "Bash(node {{KIT}}/*)"
+    "Bash(node {{KIT}}/scripts/route.mjs *)", "Bash(node {{KIT}}/scripts/rules.mjs --check)", "Bash(node {{KIT}}/index.mjs *)", "Bash(node {{KIT}}/index.mjs)", "Bash(node {{KIT}}/dupcheck.mjs *)", "Bash(node {{KIT}}/dupcheck.mjs)", "Bash(node {{KIT}}/driftcheck.mjs *)"
   ],
   "deny": [
     "Bash(git push --force *)", "Bash(git push -f *)", "Bash(git push * --force *)", "Bash(git push * --force)", "Bash(git push * -f *)", "Bash(git push * -f)",

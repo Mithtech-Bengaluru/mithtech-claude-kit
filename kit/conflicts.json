@@ -1,5 +1,5 @@
 {
-  "_doc": "Rules or preferences that contradict the kit. A matching line in a CLAUDE.md, output style, skill or agent is replaced with the kit rule it contradicts (`rule`: its id in kit/rules.json, text read from there); a matching memory file is deleted (backup kept) and its MEMORY.md line removed. Scopes: claude_md, memory, output_style, skill, agent. Patterns are case-insensitive. Keep them specific: a false positive deletes a useful memory.",
+  "_doc": "Rules or preferences that contradict the kit. Report-only: the installer lists matches and changes nothing. With `install.mjs --apply-conflicts` a matching line in the user's own CLAUDE.md, output style, skill or agent file is replaced with the kit rule (`rule`: its id in kit/rules.json). Memories, settings.json and other plugins' files are never changed. Scopes: claude_md, memory, output_style, skill, agent. Patterns are case-insensitive; keep them specific.",
   "rules": [
     {
       "id": "prod-without-yes",
@@ -27,7 +27,7 @@
     },
     {
       "id": "skip-tests",
-      "re": "\\b(skip|no need for|don'?t (write|run|bother with)|never write)\\b[^.\\n]{0,15}\\btests?\\b",
+      "re": "\\b(always skip|never (write|run)|no need (for|to write)|don'?t (ever )?(write|bother with))\\b[^.\\n]{0,15}\\btests?\\b",
       "rule": "E06",
       "scopes": [
         "claude_md",

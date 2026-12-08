@@ -205,7 +205,7 @@ export async function liveSyncTests(t, tmp, baseEnv) {
 
   // hooks: Stop asks Claude once on a conflict
   const cfgDir = path.join(T, 'claude'); fs.mkdirSync(cfgDir);
-  fs.writeFileSync(path.join(cfgDir, 'mithtech-kit.local.json'), JSON.stringify({ liveSync: true, codingRoot: mini, sharedRoot: shared, devicePrefix: 'mini' }));
+  fs.writeFileSync(path.join(cfgDir, 'mithtech-kit.local.json'), JSON.stringify({ liveSync: true, codingRoot: mini, sharedRoot: shared, devicePrefix: 'mini', liveSyncOptions: { autoFold: true } }));
   L.writeRegistry(reg, { proj: { remote: bare, main: 'main', mode: 'live' } });
   const env = { ...baseEnv, CLAUDE_CONFIG_DIR: cfgDir, MITHTECH_NO_NOTIFY: '1', CODING_ROOT: '', SHARED_ROOT: '' };
   delete env.CODING_ROOT; delete env.SHARED_ROOT;
@@ -225,7 +225,13 @@ export async function liveSyncTests(t, tmp, baseEnv) {
   hook('session-end.mjs', { cwd: M, session_id: 'y' });
   t('hook SessionEnd: removes the session marker', !L.activeSession(L.repoInfo(M).gitDir));
 
-  // hook SessionEnd: folds a plain device worktree into wip; keeps it when a guard holds
+  {
+    write(path.join(M, '.claude', 'no-sync'), '');
+    const ns = L.syncRepo(M, opts);
+    t('live: .claude/no-sync stops auto-commit and push', ns.status === 'skip' && /no-sync/.test(ns.note) && ns.committed === 0, JSON.stringify(ns));
+    fs.rmSync(path.join(M, '.claude', 'no-sync'));
+  }
+  // hook SessionEnd: folds a plain device worktree into wip (only with autoFold); keeps it when a guard holds
   {
     const mGit = L.repoInfo(M).gitDir;
     const end = (name, { branch = `mini/${name}`, setup = () => {} } = {}) => {

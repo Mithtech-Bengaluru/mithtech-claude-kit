@@ -20,6 +20,8 @@ try {
   if (!branch || !branch.startsWith(`${c.device}/`) || LS.busy(e.info.gitDir)) process.exit(0);
   const keep = LS.foldBlocker(e.info, { sessionId: input.session_id, sessionHours: c.sessionHours });
   if (keep) { log(`${e.rel}: worktree ${branch} kept, not folded (${keep})`); process.exit(0); }
+  // Folding pushes, deletes the remote branch and removes the worktree: only with liveSyncOptions.autoFold.
+  if (!c.autoFold) { log(`${e.rel}: worktree ${branch} kept (autoFold is off)`); notify(`${e.rel}: worktree ${branch} kept. Ship it with git ship, or set liveSyncOptions.autoFold.`); process.exit(0); }
   LS.commitAll(dir, { maxMB: c.maxMB, shared: c.shared, device: c.device });
   if (LS.changes(dir).length) { notify(`${e.rel}: worktree ${branch} kept (files not committed)`); process.exit(0); }
   if (LS.g(dir, 'fetch', '--quiet', 'origin').code) process.exit(0);

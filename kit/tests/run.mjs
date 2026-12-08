@@ -149,6 +149,18 @@ t('plain command allowed', bash('ls -la').code === 0 && !bash('ls -la').out);
 }
 const ss = hook('session-start.mjs', { cwd: repo, hook_event_name: 'SessionStart' });
 t('session start prints <= 5 lines', ss.code === 0 && ss.out.trim().split('\n').length <= 5 && /project: repo/.test(ss.out), ss.out.trim().split('\n')[0]);
+t('session start prints the worker limit first', /^worker session:/.test(ss.out), ss.out.split('\n')[0]);
+{
+  const parent = path.join(tmp, 'parent');
+  fs.mkdirSync(path.join(parent, 'one'), { recursive: true });
+  spawnSync('git', ['init', '-q', '-b', 'main', path.join(parent, 'one')]);
+  const sp = hook('session-start.mjs', { cwd: parent, hook_event_name: 'SessionStart' });
+  t('session start in a parent folder says no project', /project: none \(parent holds 1 repos/.test(sp.out), sp.out);
+  const fb = path.join(tmp, 'fbench');
+  fs.mkdirSync(path.join(fb, 'apps'), { recursive: true }); fs.mkdirSync(path.join(fb, 'sites'));
+  const sb = hook('session-start.mjs', { cwd: fb, hook_event_name: 'SessionStart' });
+  t('session start in a bench names the protected sites first', /^protected sites \(real data, never touch\): new-mithtech-polemarch\.localhost/.test(sb.out) && /stack: frappe bench/.test(sb.out), sb.out);
+}
 {
   let s = {};
   try { s = JSON.parse(fs.readFileSync(path.join(env.CLAUDE_CONFIG_DIR, 'mithtech-kit.state.json'), 'utf8')); } catch {}
@@ -252,10 +264,12 @@ const rg = (tool_name, tool_input, cwd = rrepo) => hook('route-guard.mjs', { too
 const SS = 'mcp__ccd_session__start_session';
 const ses = (extra) => rg(SS, { initiation: 'user_asked', title: 'Unit u1', context: 'fresh', background: 'x'.repeat(90), ...extra });
 const nomodel = ses({ prompt: 'Route: critical\nBuild the ledger.' });
-t('hook blocks a start_session with no model or effort', nomodel.code === 2);
-t('hook block message names the route, model and effort', /"critical"/.test(nomodel.err) && /claude-opus-5-5/.test(nomodel.err) && /xhigh/.test(nomodel.err), nomodel.err);
-t('hook blocks a missing effort', ses({ prompt: 'do it', model: 'claude-sonnet-5-5' }).code === 2);
-t('hook blocks a missing model', ses({ prompt: 'do it', effort: 'high' }).code === 2);
+const filled = (r) => { try { return JSON.parse(r.out).hookSpecificOutput.updatedInput; } catch { return null; } };
+t('hook fills a start_session with no model or effort from its route', nomodel.code === 0 && filled(nomodel)?.model === 'claude-opus-5-5' && filled(nomodel)?.effort === 'xhigh', nomodel.out + nomodel.err);
+t('hook fill keeps every other input field', filled(nomodel)?.title === 'Unit u1' && filled(nomodel)?.prompt === 'Route: critical\nBuild the ledger.' && filled(nomodel)?.context === 'fresh');
+{ const f = filled(ses({ prompt: 'do it', model: 'claude-sonnet-5-5' })); t('hook fills a missing effort and keeps the model', f?.model === 'claude-sonnet-5-5' && !!f?.effort); }
+{ const f = filled(ses({ prompt: 'do it', effort: 'high' })); t('hook fills a missing model and keeps the effort', !!f?.model && f?.effort === 'high'); }
+{ const f = filled(ses({ prompt: 'Pay run.\nFloor: money' })); t('hook fill respects a named floor', f?.effort === 'high' || f?.effort === 'xhigh' || f?.effort === 'max', JSON.stringify(f)); }
 t('hook blocks an unknown model', ses({ prompt: 'do it', model: 'gpt-9', effort: 'high' }).code === 2);
 const low = ses({ prompt: 'Pay run.\nFloor: money', model: 'claude-sonnet-5-5', effort: 'medium' });
 t('hook blocks a call below a named floor', low.code === 2 && /floor/.test(low.err) && /sonnet/.test(low.err), low.err);
@@ -267,19 +281,20 @@ t('hook allows a route + floor that match', ses({ prompt: 'Route: light\nFloor: 
 t('hook blocks a Route: mismatch', ses({ prompt: 'Route: critical', model: 'claude-sonnet-5-5', effort: 'high' }).code === 2);
 t('hook allows a valid model and effort with no route line', ses({ prompt: 'do it', model: 'claude-opus-5-5', effort: 'high' }).code === 0);
 t('hook allows a model alias', ses({ prompt: 'do it', model: 'sonnet', effort: 'medium' }).code === 0);
-t('hook blocks a fork', ses({ prompt: 'do it', context: 'fork' }).code === 2);
+t('hook allows a fork (it inherits)', ses({ prompt: 'do it', context: 'fork' }).code === 0);
 t('hook allows a fork with Route: inherit and a reason', ses({ prompt: 'Route: inherit | Reason: needs this chat', context: 'fork' }).code === 0);
 t('hook ignores an offer card (title only)', rg(SS, { initiation: 'offer', title: 'x' }).code === 0);
 t('hook ignores a started proposal', rg(SS, { proposal_id: 'task_1' }).code === 0);
-t('hook blocks an Agent with no model', rg('Agent', { subagent_type: 'general-purpose', prompt: 'x' }).code === 2);
+{ const r = rg('Agent', { subagent_type: 'general-purpose', prompt: 'x' }); t('hook fills an Agent with no model', r.code === 0 && !!filled(r)?.model && filled(r)?.prompt === 'x', r.out + r.err); }
 t('hook allows an Agent with a model', rg('Agent', { subagent_type: 'Explore', prompt: 'x', model: 'haiku' }).code === 0);
 t('hook allows a kit agent', rg('Agent', { subagent_type: 'mithtech:worker', prompt: 'x' }).code === 0);
-t('hook blocks a kit agent below a floor', rg('Agent', { subagent_type: 'mithtech:worker', prompt: 'Floor: money' }).code === 2);
-t('hook blocks a floor on a general Agent', rg('Agent', { subagent_type: 'general-purpose', prompt: 'Floor: money', model: 'opus' }).code === 2);
-t('hook blocks an Agent fork', rg('Agent', { subagent_type: 'fork', prompt: 'x' }).code === 2);
+{ const f = filled(rg('Agent', { subagent_type: 'mithtech:worker', prompt: 'Floor: money' })); t('hook raises a kit agent to a named floor', f?.effort === 'high' && f?.subagent_type === 'mithtech:worker', JSON.stringify(f)); }
+{ const f = filled(rg('Agent', { subagent_type: 'general-purpose', prompt: 'Floor: money', model: 'opus' })); t('hook sets effort for a floor on a general Agent', f?.model === 'opus' && f?.effort === 'high', JSON.stringify(f)); }
+t('hook blocks an Agent set below a floor', rg('Agent', { subagent_type: 'general-purpose', prompt: 'Floor: money', model: 'haiku', effort: 'low' }).code === 2);
+t('hook allows an Agent fork (it inherits)', rg('Agent', { subagent_type: 'fork', prompt: 'x' }).code === 0);
 t('hook ignores other tools', hook('route-guard.mjs', { tool_name: 'Bash', tool_input: { command: 'ls' } }).code === 0);
 t('hook fails open on bad input', (() => { const r = spawnSync(process.execPath, [path.join(KIT, 'hooks', 'route-guard.mjs')], { input: '{not json', env, encoding: 'utf8' }); return r.status === 0; })());
-t('hook logs its decisions', /BLOCK: no model/.test(fs.readFileSync(path.join(rrepo, '.claude', 'tasks', 'p', 'routing.log'), 'utf8') + fs.readFileSync(path.join(rrepo, '.claude', 'routing.log'), 'utf8')));
+t('hook logs its decisions', /FILL: filled/.test(fs.readFileSync(path.join(rrepo, '.claude', 'tasks', 'p', 'routing.log'), 'utf8') + fs.readFileSync(path.join(rrepo, '.claude', 'routing.log'), 'utf8')));
 const wall = (args, input) => { const a = process.hrtime.bigint(); spawnSync(process.execPath, args, { input, env }); return Number(process.hrtime.bigint() - a) / 1e6; };
 const med = (xs) => xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 const hin = JSON.stringify({ tool_name: SS, cwd: rrepo, tool_input: { initiation: 'user_asked', title: 't', prompt: 'x', model: 'sonnet', effort: 'medium' } });

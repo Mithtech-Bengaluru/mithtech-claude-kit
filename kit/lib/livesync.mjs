@@ -87,6 +87,8 @@ export function activeSession(gitDir, { sessionHours = DEFAULTS.sessionHours, ex
 // or one the user opted out (.claude/no-fold). Never auto-committed, pushed or folded. Keep both untracked.
 export const OWNS_FILE = '.claude/owns.txt';
 export const NO_FOLD_FILE = '.claude/no-fold';
+// Any checkout: no auto-commit, pull or push while this file exists (for a repo whose brief says "never push").
+export const NO_SYNC_FILE = '.claude/no-sync';
 export function holdReason(dir) {
   if (exists(path.join(dir, OWNS_FILE))) return `orchestrated unit (${OWNS_FILE})`;
   if (exists(path.join(dir, NO_FOLD_FILE))) return `opted out (${NO_FOLD_FILE})`;
@@ -183,7 +185,7 @@ export function syncRepo(dir, o = {}) {
   if (b) return res('skip', `git operation in progress (${b})`);
   if (!opt.ignoreSessions && activeSession(info.gitDir, { sessionHours: opt.sessionHours, except: opt.sessionId })) return res('skip', 'open Claude session');
   if (!info.branch) return res('skip', 'detached HEAD');
-  const hold = info.linked ? holdReason(dir) : null;
+  const hold = exists(path.join(dir, NO_SYNC_FILE)) ? `opted out (${NO_SYNC_FILE})` : info.linked ? holdReason(dir) : null;
   if (hold) return res('skip', hold);
   if (g(dir, 'remote', 'get-url', 'origin').code) return res('skip', 'no origin remote');
   const fr = opt.remote ? followRemote(dir, opt.remote) : null;

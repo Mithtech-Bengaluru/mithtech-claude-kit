@@ -1,5 +1,7 @@
-// Finds and replaces rules, preferences and memories that contradict the kit.
-// Every changed file is backed up first; each change is logged to ~/.claude/mithtech-kit-conflicts.log.
+// Finds rules, preferences and memories that contradict the kit. Report-only by default: the installer lists
+// them. With apply (install.mjs --apply-conflicts, the user's own decision) it rewrites lines in the user's own
+// CLAUDE.md, output style, skill and agent files, with a backup and a log line. It never deletes a memory,
+// never changes settings.json and never touches another plugin's files: those are always report-only.
 import fs from 'node:fs';
 import path from 'node:path';
 import { KIT, CLAUDE_DIR, CONFLICT_LOG, readJSON, readText, writeJSON, backup, exists } from './common.mjs';
@@ -29,9 +31,6 @@ function targets(cfg) {
   if (exists(sk)) for (const d of fs.readdirSync(sk)) { const f = path.join(sk, d, 'SKILL.md'); if (exists(f)) t.push({ file: f, scope: 'skill' }); }
   const ag = path.join(CLAUDE_DIR, 'agents');
   if (exists(ag)) for (const f of fs.readdirSync(ag)) if (f.endsWith('.md')) t.push({ file: path.join(ag, f), scope: 'agent' });
-  // other plugins' skills and agents (not ours)
-  const cache = path.join(CLAUDE_DIR, 'plugins', 'cache');
-  if (exists(cache)) walkPlugins(cache, t, 0);
   return t;
 }
 function walkPlugins(dir, t, depth) {
@@ -59,8 +58,8 @@ export function scanConflicts(cfg, { dry = false } = {}) {
     if (scope === 'memory') {
       const idx = path.join(path.dirname(file), 'MEMORY.md');
       const base = path.basename(file);
-      changes.push({ file, scope, rule: hits[0].id, old: firstMatch(outside, hits[0]), new: '(memory deleted)' });
-      if (dry) continue;
+      changes.push({ file, scope, rule: hits[0].id, old: firstMatch(outside, hits[0]), new: '(report only: review this memory)' });
+      continue; // a memory is never deleted by the kit
       const b = backup(file);
       const bi = exists(idx) ? backup(idx) : null;
       fs.rmSync(file);
@@ -92,16 +91,16 @@ export function scanConflicts(cfg, { dry = false } = {}) {
   const sf = path.join(CLAUDE_DIR, 'settings.json');
   const s = readJSON(sf, {});
   if ((C.settings.outputStyleConflicts || []).includes(s.outputStyle)) {
-    changes.push({ file: sf, scope: 'settings', rule: 'output-style', old: `outputStyle: ${s.outputStyle}`, new: 'outputStyle removed (kit communication rules apply)' });
-    if (!dry) { const old = s.outputStyle; const b = backup(sf); delete s.outputStyle; writeJSON(sf, s); logLine({ file: sf, old: `outputStyle ${old}`, new: '(removed)', backup: b, rule: 'output-style' }); }
+    changes.push({ file: sf, scope: 'settings', rule: 'output-style', old: `outputStyle: ${s.outputStyle}`, new: '(report only: this output style conflicts with the kit communication rules)' });
+    if (false) { const old = s.outputStyle; const b = backup(sf); delete s.outputStyle; writeJSON(sf, s); logLine({ file: sf, old: `outputStyle ${old}`, new: '(removed)', backup: b, rule: 'output-style' }); }
   }
   // settings: allow rules that skip a kit "ask" or "deny" (for example `cd * && git push:*`, `npm publish:*`)
   const PC = (C.settings.permissionConflicts || []).map((p) => new RegExp(p, 'i'));
   const kitAllow = new Set(readJSON(path.join(KIT, 'settings.kit.json'), { allow: [] }).allow);
   const bad = (s.permissions?.allow || []).filter((r) => !kitAllow.has(r) && PC.some((p) => p.test(normRule(r))));
   if (bad.length) {
-    for (const r of bad) changes.push({ file: sf, scope: 'settings', rule: 'permission-skips-kit', old: r, new: '(allow rule removed; the kit asks first)' });
-    if (!dry) {
+    for (const r of bad) changes.push({ file: sf, scope: 'settings', rule: 'permission-skips-kit', old: r, new: '(report only: this allow rule skips a kit ask)' });
+    if (false) {
       const b = backup(sf);
       s.permissions.allow = s.permissions.allow.filter((r) => !bad.includes(r));
       writeJSON(sf, s);

@@ -191,8 +191,9 @@ function updateProjects() {
 
 // ---------- conflicts ----------
 function conflicts() {
-  const ch = scanConflicts(localConfig(), { dry });
-  const out = [`conflicts: ${ch.length} replaced${ch.length ? ` (log: ${CONFLICT_LOG})` : ''}`];
+  const apply = has('--apply-conflicts') && !dry;
+  const ch = scanConflicts(localConfig(), { dry: !apply });
+  const out = [`conflicts: ${ch.length} ${apply ? `handled (log: ${CONFLICT_LOG})` : 'found (report only; nothing changed)'}`];
   for (const c of ch.slice(0, 4)) out.push(`  ${c.scope} ${path.basename(path.dirname(c.file)) === 'memory' ? path.basename(path.dirname(path.dirname(c.file))) + '/' : ''}${path.basename(c.file)}: "${c.old.slice(0, 70)}" -> ${c.new.slice(0, 50)}`);
   return out.slice(0, 5);
 }
