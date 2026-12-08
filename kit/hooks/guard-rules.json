@@ -1,13 +1,21 @@
 {
-  "_doc": "Regex rules for guard.mjs (case-insensitive). block = always refused; ask = forces a confirmation prompt. Machine-specific production names go in ~/.claude/mithtech-kit.local.json (prodPatterns), never here. gitPushRaw is used only for commands that run text again (sh -c, eval, ssh); otherwise guard.mjs parses git push and bench commands word by word, ignoring quoted text.",
-  "bashBlock": [
+  "_doc": "Rules for guard.mjs (regexes are case-insensitive). deny = always refused; ask = forces a confirmation prompt. guard.mjs parses each command word by word and ignores quoted text, so a search for the word \".env\" is not a read of that file. secretPaths are matched against file paths only (tool paths and command arguments). secretRaw and gitPushRaw are used only for commands that run text again (sh -c, eval, ssh). Machine-specific names go in ~/.claude/mithtech-kit.local.json (prodPatterns, devSites, protectedSites), never here.",
+  "protectedSites": [
+    "new-mithtech-polemarch.localhost"
+  ],
+  "devSitePattern": "(\\.localhost|\\.local|\\.test)$|(^|[.-])(dev|test|sandbox)([.-]|$)",
+  "backupFreshMinutes": 30,
+  "secretPaths": [
+    { "re": "(^|/)\\.env(\\.[\\w.-]+)?$", "why": ".env files are never read (rule E10)" },
+    { "re": "(^|/)\\.ssh(/|$)|(^|/)id_(rsa|ed25519|ecdsa)$|\\.pem$|(^|/)(certs?|ssl|tls|keys|secrets?|private)/[^/]+\\.key$", "why": "key files are never read (rule E10)" },
+    { "re": "(^|/)\\.aws(/|$)|(^|/)\\.npmrc$|(^|/)credentials(/|$)|(^|/)credentials\\.(json|ya?ml|txt|csv|env)$|(^|/)000-credentials(/|$)|_pw\\.txt$", "why": "credential files are never read (rule E10)" },
+    { "re": "(^|/)sites/([^/]+/)?(site_config|common_site_config)\\.json$", "why": "site config files hold database passwords and are never read (rule E10)" }
+  ],
+  "secretPathAllow": "(^|/)\\.env\\.(example|sample|template)$",
+  "secretRaw": [
     {
-      "re": "(^|[\\s;&|(<'\"=])(cat|less|more|head|tail|bat|nl|strings|xxd|od|grep|rg|ag|awk|sed|cp|scp|rsync|source|\\.|base64|open|code)\\s[^;&|\\n]*(\\.env(?!\\.example|\\.sample|\\.template)[\\w.-]*|/\\.ssh/|~/\\.ssh|\\.pem\\b|[\\w.~-]*/credentials(/|\\b)|\\bcredentials\\.(json|ya?ml|txt|csv)\\b|\\.aws/|\\.npmrc|000-credentials|_pw\\.txt)",
-      "why": "reading secrets (.env*, ~/.ssh, *.pem, credentials, .npmrc) is blocked (rule E10)"
-    },
-    {
-      "re": "\\bprintenv\\b|\\benv\\s*$|\\bset\\s*$",
-      "why": "dumping the environment is blocked; it may contain secrets (rule E10)"
+      "re": "(^|[\\s;&|(<'\"=])(cat|less|more|head|tail|bat|nl|strings|xxd|od|cp|scp|rsync|source|\\.|base64)\\s[^;&|\\n]*((?<=[\\s/'\"=])\\.env(?!\\.example|\\.sample|\\.template)(\\.[\\w.-]+)?(?=$|[\\s'\"])|/\\.ssh/|~/\\.ssh|\\.pem\\b|/credentials/|\\.aws/|\\.npmrc\\b|000-credentials|_pw\\.txt|site_config\\.json)",
+      "why": "reading secrets inside a nested shell is blocked (rule E10)"
     }
   ],
   "gitPushRaw": [
@@ -30,6 +38,10 @@
       "why": "database drop/restore needs your yes"
     },
     {
+      "re": "\\bmedusa\\s+db:(migrate|sync)\\b",
+      "why": "a Medusa migration needs your yes; back up the database first (rule E28)"
+    },
+    {
       "re": "\\bkubectl\\s+(apply|delete|create|patch|replace|scale|rollout|edit|drain|cordon|label|annotate|set)\\b|\\bhelm\\s+(install|upgrade|uninstall|rollback)\\b",
       "why": "kubectl/helm write needs your yes"
     },
@@ -46,20 +58,10 @@
       "why": "deploys and remote server commands need your yes (rule E08)"
     }
   ],
-  "pathBlock": [
-    {
-      "re": "(^|/)\\.env(?!\\.example$|\\.sample$|\\.template$)[^/]*$",
-      "why": ".env files are never read (rule E10)"
-    },
-    {
-      "re": "(^|/)\\.ssh(/|$)|\\.pem$|\\.key$|(^|/)\\.aws/|(^|/)\\.npmrc$|(^|/)credentials(/|\\.|$)|(^|/)000-credentials(/|$)|_pw\\.txt$|(^|/)id_(rsa|ed25519|ecdsa)",
-      "why": "credential files are never read (rule E10)"
-    }
-  ],
+  "rmSafeTargets": "^(/tmp/|/private/tmp/|/var/folders/)|(^|/)(node_modules|dist|build|out|\\.next|\\.turbo|target|coverage|__pycache__|\\.pytest_cache|\\.ruff_cache|\\.cache|tmp)(/|$)",
   "alwaysVendored": [
     "**/node_modules/**",
     "**/.venv/**",
     "**/site-packages/**"
-  ],
-  "devSitePattern": "(\\.localhost|\\.local|\\.test)$|(^|[.-])(dev|test|staging|qa|sandbox)([.-]|$)"
+  ]
 }
