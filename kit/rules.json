@@ -105,9 +105,9 @@
       "rules": [
         {
           "id": "E08",
-          "text": "Get explicit approval before every production deploy and every production data change.",
-          "why": "Production mistakes reach customers.",
-          "check": "guard ask"
+          "text": "Deploy without asking only when the project's SSH key is in the project folder and the gate has a fresh pass on the current commit (`node <kit>/scripts/gate.mjs`); the guard checks both and asks otherwise. Get explicit approval before every production data change.",
+          "why": "The owner wants finished, tested work on the server without a prompt; data changes cannot be taken back.",
+          "check": "guard (deploy gate; ask)"
         },
         {
           "id": "E28",

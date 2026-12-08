@@ -2,7 +2,7 @@
 
 Updated 2026-12-08.
 
-## Status: fix build, not installed, not released
+## Status: v2.0.0
 - This folder is the new kit project (was `setupClaude`). Local git only, branch `main`, no host remote yet. Second copy: `/Volumes/Extreme/Coding/mithtech-kit` (remotes `extreme` and `bay` point at each other).
 - Built on top of v1.6.6: guard (protected sites, backup before migrate, secret reads by path, destructive commands, new dependency and new app ask); report-only conflict scan; trimmed pre-approvals; route guard fills model and effort; updates notify-only with signed tags and `--rollback`; lessons to an `inbox` branch; 18 global rules with reasons.
 - Live sync is removed: no turn-end commit and push, no session-start sync, no session-end fold, no launchd job, no registry, no placeholders, no rule E13. `kit/lib/git.mjs` keeps the git, secret-name and shared-folder helpers.
@@ -14,12 +14,15 @@ Updated 2026-12-08.
 - The installer removes old-kit leftovers: launchd jobs, live-sync files, a marketplace entry that points at another clone, dropped permission rules. It never restores an old `settings.json`.
 - Gate: 263 kit tests, `rules.mjs --check`, `skills.mjs docs --check` pass.
 
+## Decided by the owner on 2026-12-08
+- Rule E08 (deploy gate) is built: a deploy runs unasked with a key file in the project folder and a fresh gate pass.
+- Push `main` to Forgejo `mithtech/mithtech-claude-kit`; the public GitHub mirror stays untouched.
+- Replace the old kit on the Mac mini with this one, then delete the old folders.
+
 ## Waiting on the owner
-- Rule 5 (deploy without asking when the project's SSH keys are in the folder and the gate passes): relayed by another session, not built. It removes a guard prompt, so it needs the owner's yes in this session.
-- Which kit files to remove from project repos (leftovers only, or also gate, index and vendored list).
 - Whether to cut: self-updater, tag signing, rollback, lessons push, Forgejo-GitHub copy job, public release channel.
 - Whether `git ship` stays, and where shared-secrets linking belongs.
-- Install on this Mac, then removal of the old folders.
+- An npm package for the kit does not exist; publishing one needs a yes.
 
 ## Not done
 - Version bump, CHANGELOG, README rewrite, the 147 inbox lessons, TonalDepth gate check, rule conflict checker, usage log, MCP list.

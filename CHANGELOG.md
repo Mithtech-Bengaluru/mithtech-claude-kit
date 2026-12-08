@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.0
+- Guard: protected sites (real data) refuse every bench command; a migrate asks unless the site has a backup under 30 minutes old; secret reads are matched by file path, so ordinary searches pass; site config files are blocked; destructive git and `rm -r` ask; a new dependency or a new app asks.
+- Deploys (rule E08): a deploy runs without a prompt only when the project's SSH key is in its folder and `node kit/scripts/gate.mjs` recorded a fresh pass on the current commit. Remote database and bench commands, releases and production data changes still ask.
+- Live sync is removed: no turn-end commit and push, no session-start sync, no session-end fold, no launchd job, no repo registry, no placeholder folders. The installer removes the old job and its files.
+- Work on `main`. Worktrees are allowed and cleaned up at the end: new consolidate skill (`/mithtech:consolidate`), run or offered by orchestrate after the last wave.
+- `git ship` ships a feature branch only: PR, squash-merge, branch deleted, back on `main`. It no longer commits for you.
+- Rules: 37 global rules merged to 19, each with a reason and the check that enforces it. New: E32, E33, E34, F26. Rare stack rules moved to `reference.md` in each skill.
+- Fewer pre-approved commands: checkout, merge, PR writes, `npm run`, a full `bench build` and Medusa migrations prompt.
+- No silent actions: the conflict scan reports only; updates notify and need `update.mjs --apply`; unsigned release tags are refused; `install.mjs --rollback` returns to the previous release.
+- Lessons stay on the Mac until sent, then go to an `inbox` branch.
+- The route guard fills a missing model and effort from the route.
+- Project templates carry `HANDOFF.md` and `pending_work/`.
+
 ## 1.6.6
 - Rule E25 also bans OS-native dropdowns: every pick-list uses the TonalDepth dropdown (Select, Combobox, DropdownMenu), never a raw `<select>`.
 - Catalogue: Convers8, AdSignal, Upkeep, Bridge, Depot and Presence added; polygin retired.

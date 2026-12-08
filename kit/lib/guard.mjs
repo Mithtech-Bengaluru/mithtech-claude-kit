@@ -209,6 +209,24 @@ function protectedFiles({ w }, cfg) {
   return hit ? deny(`${hit} is a protected site (real data); this command names it`) : null;
 }
 
+// Rule E08: a deploy runs unasked only with a key file in the project folder and a fresh gate pass.
+// Key files are found by name; they are never opened.
+export function deployReady(cwd) {
+  const D = R.deploy || {};
+  const top = git(cwd, 'rev-parse', '--show-toplevel').out;
+  if (!top) return { ok: false, why: 'not inside a git repo' };
+  const name = rx(D.keyName || '^$');
+  const key = (D.keyDirs || ['']).some((d) => { try { return fs.readdirSync(path.join(top, d)).some((f) => name.test(f) && !/\.pub$/i.test(f)); } catch { return false; } });
+  if (!key) return { ok: false, why: 'no SSH key file in the project folder' };
+  const stamp = readJSON(path.join(git(cwd, 'rev-parse', '--absolute-git-dir').out, 'kit-gate-pass'), null);
+  if (!stamp?.head) return { ok: false, why: 'no gate pass recorded; run node <kit>/scripts/gate.mjs' };
+  if (stamp.head !== git(cwd, 'rev-parse', 'HEAD').out) return { ok: false, why: 'the gate passed on another commit; run it again' };
+  const limit = D.gateFreshMinutes ?? 120;
+  if (Date.now() - Date.parse(stamp.at) > limit * 60e3) return { ok: false, why: `the gate pass is older than ${limit} minutes; run it again` };
+  if (git(cwd, 'status', '--porcelain', '--untracked-files=no').out) return { ok: false, why: 'uncommitted changes since the gate passed' };
+  return { ok: true };
+}
+
 function bash(cmd, cwd, cfg) {
   const raw = REEVAL.test(cmd);
   const dump = envDump(cmd);
@@ -230,9 +248,14 @@ function bash(cmd, cwd, cfg) {
   if (wait) return wait;
   if (raw && /\bbench\b[^;&|\n]*\bmigrate\b/.test(cmd)) return ask('bench migrate inside a nested shell; check the site');
   if (/NODE_ENV=production[^;&|\n]*medusa\s+db:(migrate|sync)|medusa\s+db:(migrate|sync)[^;&|\n]*--production/.test(cmd)) return deny('production Medusa migrations are blocked');
-  for (const p of cfg.prodPatterns || []) if (rx(p).test(cmd)) return ask(`touches a production target (${p})`);
-  const text = structural(cmd);
+  // a remote command is quoted text: for ssh, check the whole command, quotes included
+  const plain = structural(cmd);
+  const text = /(^|[\s;&|(])ssh\s/.test(plain) ? cmd : plain;
+  const dep = R.deploy?.re && rx(R.deploy.re).test(text) ? deployReady(cwd) : null;
+  // database, publish and infrastructure asks win over a ready deploy
   for (const r of R.bashAsk || []) if (rx(r.re).test(text)) return ask(r.why);
+  if (dep && !dep.ok) return ask(`a deploy needs your yes here: ${dep.why} (rule E08)`);
+  if (!dep) for (const p of cfg.prodPatterns || []) if (rx(p).test(cmd)) return ask(`touches a production target (${p})`);
   // pre-approve only a single plain command, never one chained with others
   return allow && cmds.length === 1 && !raw ? allow : null;
 }

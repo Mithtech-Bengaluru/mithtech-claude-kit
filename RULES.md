@@ -27,7 +27,7 @@ Generated from `kit/rules.json` by `node kit/scripts/rules.mjs`; edit that file,
 - E32: Work on the repo's main branch. Parallel work may use worktrees and branches. End every program or parallel task with consolidate (`/mithtech:consolidate`): one branch, worktrees removed, finished sessions deleted (not archived), no work lost. Work another session owns is not yours to touch: edit only your files; never stash, reset or switch branch in a shared checkout; pull and read the other side before any push. *Why: Leftover worktrees, branches and sessions hide unfinished work; two sessions on one checkout destroy each other's work.* *Enforced by: consolidate skill; guard (destructive git).*
 
 ## Production and data
-- E08: Get explicit approval before every production deploy and every production data change. *Why: Production mistakes reach customers.* *Enforced by: guard ask.*
+- E08: Deploy without asking only when the project's SSH key is in the project folder and the gate has a fresh pass on the current commit (`node <kit>/scripts/gate.mjs`); the guard checks both and asks otherwise. Get explicit approval before every production data change. *Why: The owner wants finished, tested work on the server without a prompt; data changes cannot be taken back.* *Enforced by: guard (deploy gate; ask).*
 - E28: Back up before every migration (the guard asks when no backup is under 30 minutes old). Never touch a protected site (real data; `protectedSites` in the guard rules and the local config). Never copy, drop or restore a database without asking. *Why: A migration without a backup, or a test run on real books, cannot be undone.* *Enforced by: guard (protected sites, backup age, drop/restore ask).*
 
 ## Secrets

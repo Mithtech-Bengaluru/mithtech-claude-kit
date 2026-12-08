@@ -66,16 +66,20 @@
       "why": "offload down needs your yes"
     },
     {
-      "re": "\\b(vercel\\s+(--prod|deploy)|fly\\s+deploy|netlify\\s+deploy|wrangler\\s+(deploy|publish)|gh\\s+release\\s+create|terraform\\s+apply|ansible-playbook)\\b|\\bssh\\b[^;&|\\n]*\\b(deploy|docker|systemctl|bench|psql|mysql)\\b",
-      "why": "deploys and remote server commands need your yes (rule E08)"
-    },
-    {
       "re": "\\b(npm|pnpm|bun)\\s+(add|install|i)\\b(\\s+-\\S+)*\\s+(?!\\d*[<>])[^-\\s;&|<>]|\\byarn\\s+add\\b|\\bcargo\\s+add\\b|\\b(uv|poetry)\\s+add\\b|\\bgo\\s+get\\b|\\bbench\\s+get-app\\b|\\bpip3?\\s+install\\b(?![^;&|\\n]*\\s(-r|-e|--requirement|--editable)\\s)(\\s+-\\S+)*\\s+(?!\\.(\\s|$))[^-\\s;&|<>]",
       "why": "a new dependency needs your yes; say what it is for and its licence (rule E01)"
     },
     {
       "re": "\\bbench\\s+new-app\\b|\\bcargo\\s+(new|init)\\b|\\b(npm|pnpm|yarn|bun)\\s+create\\b|\\b(npx|bunx|pnpm\\s+dlx)\\s+create-[\\w-]+|\\bmedusa\\s+new\\b|\\bflutter\\s+create\\b|\\bdjango-admin\\s+startproject\\b",
       "why": "a new app, crate or project needs your yes; say where it goes and why (rule E03)"
+    },
+    {
+      "re": "\\bgh\\s+release\\s+create\\b|\\bterraform\\s+apply\\b",
+      "why": "a release or an infrastructure change needs your yes"
+    },
+    {
+      "re": "\\bssh\\b[^;&|\\n]*\\b(bench|psql|mysql|mariadb|mysqldump|pg_dump|pg_restore)\\b",
+      "why": "a remote database or bench command needs your yes (rule E08)"
     }
   ],
   "rmSafeTargets": "^(/tmp/|/private/tmp/|/var/folders/)|(^|/)(node_modules|dist|build|out|\\.next|\\.turbo|target|coverage|__pycache__|\\.pytest_cache|\\.ruff_cache|\\.cache|tmp)(/|$)",
@@ -83,5 +87,22 @@
     "**/node_modules/**",
     "**/.venv/**",
     "**/site-packages/**"
-  ]
+  ],
+  "deploy": {
+    "_doc": "Rule E08: a deploy command runs without a prompt only when a key file is in the project folder (found by name, never opened) and the gate has a fresh pass on the current commit with no uncommitted changes (node kit/scripts/gate.mjs writes the stamp). Otherwise the guard asks.",
+    "re": "\\b(vercel\\s+(--prod|deploy)|fly\\s+deploy|netlify\\s+deploy|wrangler\\s+(deploy|publish)|ansible-playbook)\\b|\\bssh\\b[^;&|\\n]*\\b(deploy|docker|systemctl)\\b",
+    "gateFreshMinutes": 120,
+    "keyDirs": [
+      "",
+      ".ssh",
+      "ssh",
+      "keys",
+      "deploy",
+      ".deploy",
+      "secrets",
+      ".secrets",
+      "credentials"
+    ],
+    "keyName": "^(id_(rsa|ed25519|ecdsa|dsa)|.+\\.(pem|key|ppk)|deploy[_-]?key[^.]*)$"
+  }
 }

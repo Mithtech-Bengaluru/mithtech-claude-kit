@@ -90,3 +90,13 @@ export function defaultSharedRoot(home) {
 }
 // Shared root: an explicit path in the local config, else <Syncthing "default" folder>/0000.codesync.
 export const sharedRoot = (cfg = {}, home) => cfg.sharedRoot || defaultSharedRoot(home) || process.env.SHARED_ROOT || null;
+
+// Gate stamp: written after the project's gate passes; the guard reads it before a deploy (rule E08).
+export const GATE_STAMP = 'kit-gate-pass';
+export function stampGate(dir) {
+  const info = repoInfo(dir);
+  if (!info) return null;
+  const stamp = { head: g(dir, 'rev-parse', 'HEAD').out, at: new Date().toISOString() };
+  fs.writeFileSync(path.join(info.gitDir, GATE_STAMP), JSON.stringify(stamp) + '\n');
+  return stamp;
+}

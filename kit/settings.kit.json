@@ -17,7 +17,7 @@
     "Bash(offload ls *)", "Bash(offload ls)", "Bash(offload logs *)", "Bash(offload status *)", "Bash(offload status)", "Bash(offload doctor *)", "Bash(offload doctor)", "Bash(offload decide *)", "Bash(offload decide)",
     "Bash(docker ps *)", "Bash(docker ps)", "Bash(docker logs *)", "Bash(docker images *)", "Bash(docker inspect *)",
     "Bash(kubectl get *)", "Bash(kubectl describe *)", "Bash(kubectl logs *)",
-    "Bash(node {{KIT}}/scripts/route.mjs *)", "Bash(node {{KIT}}/scripts/rules.mjs --check)", "Bash(node {{KIT}}/index.mjs *)", "Bash(node {{KIT}}/index.mjs)", "Bash(node {{KIT}}/dupcheck.mjs *)", "Bash(node {{KIT}}/dupcheck.mjs)", "Bash(node {{KIT}}/driftcheck.mjs *)"
+    "Bash(node {{KIT}}/scripts/route.mjs *)", "Bash(node {{KIT}}/scripts/rules.mjs --check)", "Bash(node {{KIT}}/scripts/gate.mjs)", "Bash(node {{KIT}}/scripts/gate.mjs *)", "Bash(node {{KIT}}/index.mjs *)", "Bash(node {{KIT}}/index.mjs)", "Bash(node {{KIT}}/dupcheck.mjs *)", "Bash(node {{KIT}}/dupcheck.mjs)", "Bash(node {{KIT}}/driftcheck.mjs *)"
   ],
   "deny": [
     "Bash(git push --force *)", "Bash(git push -f *)", "Bash(git push * --force *)", "Bash(git push * --force)", "Bash(git push * -f *)", "Bash(git push * -f)",

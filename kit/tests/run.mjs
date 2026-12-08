@@ -11,6 +11,7 @@ import { validate } from '../lib/inbox.mjs';
 import { validateRegistry } from '../lib/skills.mjs';
 import * as R from '../lib/route.mjs';
 import { gitTests } from './git.mjs';
+import { stampGate } from '../lib/git.mjs';
 import { makeTmp, removeStale } from './tmp.mjs';
 
 const quiet = process.argv.includes('--quiet');
@@ -78,6 +79,28 @@ for (const c of ['npm install lodash', 'pnpm add -D vitest', 'yarn add react', '
   t(`new dependency asks: ${c}`, /"ask"/.test(bash(c).out));
 for (const c of ['npm install', 'pnpm install --frozen-lockfile', 'npm ci', 'npm install 2>&1', 'pip install -r requirements.txt', 'pip install -e .', 'npm install && npm test'])
   t(`plain install passes: ${c}`, !/"ask"/.test(bash(c).out) && bash(c).code !== 2);
+{
+  // rule E08: a deploy runs unasked only with a key in the project folder and a fresh gate pass
+  const dr = path.join(tmp, 'deployrepo'); fs.mkdirSync(dr);
+  const dg = (...a) => spawnSync('git', a, { cwd: dr, encoding: 'utf8' });
+  dg('init', '-q', '-b', 'main'); dg('config', 'user.name', 'T'); dg('config', 'user.email', 't@example.com'); dg('config', 'commit.gpgsign', 'false');
+  fs.writeFileSync(path.join(dr, 'a.txt'), '1'); fs.writeFileSync(path.join(dr, '.gitignore'), 'keys/\n'); dg('add', '-A'); dg('commit', '-q', '-m', 'init');
+  const asks = (c) => /"ask"/.test(bash(c, dr).out);
+  t('deploy asks without a key and a gate pass', asks('ssh app@host ./deploy.sh') && asks('vercel deploy --prod'));
+  fs.mkdirSync(path.join(dr, 'keys')); fs.writeFileSync(path.join(dr, 'keys', 'id_ed25519'), 'x');
+  t('deploy asks with a key but no gate pass', asks('ssh app@host ./deploy.sh'));
+  stampGate(dr);
+  t('deploy runs unasked with a key and a fresh gate pass', !asks('ssh app@host ./deploy.sh') && !asks('fly deploy') && bash('ssh app@host ./deploy.sh', dr).code === 0);
+  t('remote database and bench commands still ask', asks('ssh app@host bench --site x migrate') && asks('ssh app@host "deploy.sh && mysql db < f.sql"'));
+  t('release and terraform still ask', asks('gh release create v1') && asks('terraform apply'));
+  fs.writeFileSync(path.join(dr, 'a.txt'), '2');
+  t('deploy asks again with uncommitted changes', asks('ssh app@host ./deploy.sh'));
+  dg('commit', '-qam', 'two');
+  t('deploy asks again after a new commit', asks('ssh app@host ./deploy.sh'));
+  const gp = path.join(dr, '.git', 'kit-gate-pass');
+  fs.writeFileSync(gp, JSON.stringify({ head: dg('rev-parse', 'HEAD').stdout.trim(), at: new Date(Date.now() - 5 * 3600e3).toISOString() }));
+  t('deploy asks again when the gate pass is old', asks('ssh app@host ./deploy.sh'));
+}
 for (const c of ['bench new-app framith_x', 'cargo new tool', 'npx create-next-app site', 'pnpm create vite'])
   t(`new app asks: ${c}`, /"ask"/.test(bash(c).out));
 t('plain command allowed', bash('ls -la').code === 0 && !bash('ls -la').out);
