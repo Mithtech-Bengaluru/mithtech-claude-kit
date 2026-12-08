@@ -10,6 +10,16 @@ Updated 2026-12-08.
 - Not verified in the live app: the route guard's `updatedInput` fill; the `inbox` branch flow end to end.
 - The Macs still run the old kit 1.6.6 (plugin cache plus `~/mithtech-claude-kit`). Switch-over and removal of the old kit wait for the owner's yes.
 
+## Owner requirements for the next build (side chat, 2026-12-08; relayed by another session)
+1. Worktrees and parallel workers stay. When a task or program ends, merge and remove every worktree and extra branch, ending on one branch. The consolidate skill (`kit/skills/consolidate/SKILL.md`, uncommitted, not yet reviewed) does this; orchestrate runs it or offers it after the last wave.
+2. Remove live sync completely: turn-end commit and push, session-start sync, session-end fold, the launchd job, the repo registry, placeholder folders, rule E13.
+3. Which drive holds which project is not a kit rule. A separate one-time session handles it.
+4. The project template holds: CLAUDE.md, HANDOFF.md, a `pending_work/` folder, a test command.
+5. The installer gets one clean-up step for the old kit: launchd job `in.mithtech.livesync`, the `git ship` alias, the GitHub credential git config, kit blocks in project CLAUDE.md files, kit state files in `~/.claude`. Old folders go last, on the owner's yes. Never run the old uninstall's settings restore (it puts back the 8 November `settings.json`).
+6. Do not over-engineer. Ask the owner before removing: self-updater, tag signing, rollback, lessons push, Forgejo-GitHub copy job, public release channel.
+7. Open questions: does "push to the server" in consolidate mean git push only or also deploy; where shared-secrets linking goes; whether `git ship` stays; which kit files to remove from project repos (leftovers only, or also gate, index and vendored list).
+8. Another session is collecting the owner's repeated corrections as rule candidates; the owner decides which to add.
+
 The text below is the old handoff; names and remotes in it describe `setupClaude`.
 
 
