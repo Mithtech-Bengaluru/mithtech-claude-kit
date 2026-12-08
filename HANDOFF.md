@@ -20,6 +20,16 @@ Updated 2026-12-08.
 7. Open questions: does "push to the server" in consolidate mean git push only or also deploy; where shared-secrets linking goes; whether `git ship` stays; which kit files to remove from project repos (leftovers only, or also gate, index and vendored list).
 8. Another session is collecting the owner's repeated corrections as rule candidates; the owner decides which to add.
 
+## Rule changes the owner approved (side chat, 2026-12-08; relayed, not yet written into `kit/rules.json`)
+- Add: run commands yourself; hand one to the owner only when you cannot run it, and say why.
+- Add: end every program with consolidate: one branch, worktrees removed, finished sessions deleted (not archived), no work lost.
+- Add: work another session owns is not yours to touch; pull and read the other side before any push.
+- Add to the testing rule: check the result yourself on the real target (browser, server) before you say done.
+- Add to the Frappe skill: reuse one demo or dev site; create a new site only when there is a conflict.
+- Rejected: "a question gets an answer only, change nothing"; "token estimate with a cap before an L task".
+- Not settled, do not write: deploy to the project's server without asking when its SSH keys are in the folder and the gate is clean. It conflicts with E08 (every production deploy needs approval).
+- Ideas, not rules: a resume command for sessions that stopped mid-way; an ask / do-not-ask approval setting per program.
+
 The text below is the old handoff; names and remotes in it describe `setupClaude`.
 
 
