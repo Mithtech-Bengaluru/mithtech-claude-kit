@@ -375,6 +375,17 @@ else {
 }
 if (!quiet || out.some((l) => l.startsWith('FAIL'))) console.log(out.join('\n'));
 if (!has('--doctor') && !has('--uninstall') && !has('--rollback') && !has('--update-projects') && !quiet) {
-  console.log('Account-level instructions (Claude Settings > Instructions) cannot be read by the kit: replace them with the 2-line kit pointer from README.md. Restart Claude Code.');
+  const shown = REPO.startsWith(HOME + path.sep) ? `~/${path.relative(HOME, REPO).split(path.sep).join('/')}` : kitPathFwd;
+  console.log([
+    '',
+    'ONE STEP FOR YOU: the kit cannot edit your account instructions.',
+    'Open the Claude app: Settings > Your Claude > Instructions. Remove any older Mithtech kit lines there, then paste these two lines:',
+    '',
+    '    Follow the Mithtech kit rules in ~/.claude/CLAUDE.md (installed from mithtech/mithtech-claude-kit).',
+    `    If they are missing, ask me to run: node ${shown}/kit/install.mjs`,
+    '',
+    'That page is shared by all your Macs. If another Mac keeps the kit in a different folder, add one "ask me to run" line per Mac.',
+    'Then restart Claude Code.',
+  ].join('\n'));
 }
 process.exit(out.some((l) => l.startsWith('FAIL')) ? 1 : 0);

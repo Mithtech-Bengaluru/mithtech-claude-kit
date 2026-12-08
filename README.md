@@ -12,12 +12,16 @@ Check the install with `node ~/mithtech-kit/kit/install.mjs --doctor`. Remove it
 
 The installer adds the `mithtech` plugin (skills, agents, hooks) from your local clone, merges permission rules into `~/.claude/settings.json` and writes the kit block in `~/.claude/CLAUDE.md`. It reports rules and memories that contradict the kit (log `~/.claude/mithtech-kit-conflicts.log`) and changes none of them. It also removes what older kits left behind: the live sync job and its files, and a marketplace entry that points at another clone. Machine settings live in `~/.claude/mithtech-kit.local.json` (never committed).
 
-### Claude Settings > Instructions (account level)
-The kit cannot read these. Replace them with these 2 lines:
+### Account instructions (Settings > Your Claude > Instructions)
+The kit cannot read or edit this page. The installer prints the exact two lines for this Mac at the end of every run:
 ```
 Follow the Mithtech kit rules in ~/.claude/CLAUDE.md (installed from mithtech/mithtech-claude-kit).
 If they are missing, ask me to run: node ~/mithtech-kit/kit/install.mjs
 ```
+Remove any older Mithtech kit lines there first. The page is shared by all your Macs: when a Mac keeps the kit in another folder, add one "ask me to run" line per Mac.
+
+### When a Claude session is asked to install the kit
+Run `node <this folder>/kit/install.mjs` yourself. Then show the user the lines the installer printed, say where to paste them (Settings > Your Claude > Instructions), and tell them to restart Claude Code.
 
 ## Use
 - Any task: just ask. Claude sizes it (S/M/L), checks reuse first and follows the gates.
