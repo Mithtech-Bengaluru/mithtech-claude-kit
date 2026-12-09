@@ -10,6 +10,7 @@ description: Rules for Frappe, ERPNext, HRMS and India Compliance work, framith_
 2. Grep the catalogue: `rg -i '<term>' <kit>/../catalog/`.
 3. Check the masters of rule F05 for the field or DocType. Then apply rule E01.
 4. Run `node <kit>/dupcheck.mjs` before every commit (rule E01; the pre-commit hook also runs it).
+5. Read the current Frappe docs for the feature with `node <kit>/scripts/frappe-docs.mjs search <term>` and `get <url>` (rule F27). Do this before you plan.
 
 ## Placement
 Apply rules E03, F03, F19 and F12. The customer app name comes from the local config `customerApps`; else propose one.
@@ -40,6 +41,7 @@ Apply rules E03, F03, F19 and F12. The customer app name comes from the local co
 - F22: Migrate only on dev and test sites, after a backup (E28). The guard enforces both.
 - F23: Run `bench build --app <app>` only for the app you changed.
 - F26: Reuse one demo or dev site. Create a new site only when the work conflicts with what is on it.
+- F27: Before you plan or build on Frappe, ERPNext, HRMS or another Frappe app, read the current official docs for the feature. Never plan a Frappe feature from memory. Run `node <kit>/scripts/frappe-docs.mjs search <term>`: it lists same-name apps and core folders on the bench, then matching docs pages. Read only those pages with `get <url>`, once per session. Name the pages and the installed Frappe version in the plan. If core or an installed app has the feature or the same name, reuse it (rule E01) and say how ours differs. If docs.frappe.io is unreachable, use the bench source and say so.
 - More: 6 rare rules in `reference.md` in this skill folder (F09, F11, F12, F20, F24, F25). Read it when the task touches them.
 <!-- kit-rules:frappe:end -->
 

@@ -1,6 +1,11 @@
 # mithtech-kit: handoff
 
-Updated 2026-12-08.
+Updated 2026-12-09.
+
+## Status: v2.2.3
+- v2.2.3 (2026-12-09, owner request via the framith-unify side chat): rule F27 and `kit/scripts/frappe-docs.mjs`. Frappe sessions read the current docs (`.md` pages from the `llms.txt` indexes) and check the bench for the same name before they plan. Only the frappe-dev skill carries it.
+- Context7 stays a fallback only: on a test lookup it missed the HRMS Leave Policy page, and its results carry no `updated` date.
+- Not done: change-flagging for pages newer than the last read (the 1-hour cache is enough for now). Not pushed.
 
 ## Status: v2.2.2
 - v2.2.2 (2026-12-08, owner decisions): restate every point of a request (E04, no bullet limit); TOGAF back to the old project's L-only approach; STE bullets for texts with 3 or more points, no 80 percent; `ste.mjs` optional; Scrum cut to three bullets.

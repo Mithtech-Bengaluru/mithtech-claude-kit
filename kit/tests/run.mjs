@@ -548,6 +548,24 @@ t('SKILLS.md in sync with the registry', sdc.status === 0, sdc.stderr.trim());
 const rc = spawnSync(process.execPath, [path.join(KIT, 'scripts', 'rules.mjs'), '--check'], { encoding: 'utf8' });
 t('RULES.md and skill blocks in sync', rc.status === 0, rc.stderr.trim());
 
+// frappe-docs helper (F27): fixtures replace the network
+{
+  const fx = path.join(tmp, 'fdocs'); fs.mkdirSync(path.join(fx, 'framework', 'flow'), { recursive: true });
+  fs.writeFileSync(path.join(fx, 'framework', 'llms.txt'), '# Framework\n- **Flow**\n  - [Introduction](https://docs.frappe.io/framework/flow/introduction.md)\n  - [Agents](https://docs.frappe.io/framework/flow/agents.md): Create an agent\n- [Hooks](https://docs.frappe.io/framework/hooks.md)\n');
+  fs.writeFileSync(path.join(fx, 'framework', 'flow', 'introduction.md'), '---\ntitle: "Introduction"\nupdated: "2026-11-18"\n---\n\nFlow puts an AI assistant in your site.\n');
+  const bn = path.join(tmp, 'bench'); fs.mkdirSync(path.join(bn, 'sites'), { recursive: true }); fs.mkdirSync(path.join(bn, 'apps', 'frappe', 'frappe', 'flow'), { recursive: true });
+  fs.writeFileSync(path.join(bn, 'sites', 'apps.txt'), 'frappe\nframith_flowengine\nerpnext\n');
+  fs.writeFileSync(path.join(bn, 'apps', 'frappe', 'frappe', '__init__.py'), '__version__ = "16.60.2"\n');
+  const fd = (cwd, ...a) => spawnSync(process.execPath, [path.join(KIT, 'scripts', 'frappe-docs.mjs'), ...a], { cwd, env: { ...env, MITHTECH_FRAPPE_DOCS_DIR: fx }, encoding: 'utf8' });
+  const s1 = fd(bn, 'search', 'flow');
+  t('frappe-docs: search lists the bench version, same-name app and core folder', s1.status === 0 && /Frappe 16\.60\.2/.test(s1.stdout) && /framith_flowengine/.test(s1.stdout) && /core: flow/.test(s1.stdout));
+  t('frappe-docs: search lists only matching pages', /flow\/introduction\.md/.test(s1.stdout) && /flow\/agents\.md/.test(s1.stdout) && !/hooks\.md/.test(s1.stdout));
+  const g1 = fd(bn, 'get', 'framework/flow/introduction');
+  t('frappe-docs: get prints the page with its updated date and no front matter', g1.status === 0 && /updated 2026-11-18/.test(g1.stdout) && /AI assistant/.test(g1.stdout) && !/title:/.test(g1.stdout));
+  const off = spawnSync(process.execPath, [path.join(KIT, 'scripts', 'frappe-docs.mjs'), 'search', 'flow', '--bench', bn], { env: { ...env, MITHTECH_FRAPPE_DOCS_BASE: 'http://127.0.0.1:9' }, encoding: 'utf8' });
+  t('frappe-docs: unreachable docs exit 3 and say to use the bench source', off.status === 3 && /bench source/.test(off.stdout));
+}
+
 const failed = results.filter((r) => !r.ok);
 if (!quiet) for (const r of results) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.name}${r.detail && !r.ok ? ` (${r.detail})` : ''}`);
 else for (const r of failed) console.log(`FAIL ${r.name}${r.detail ? ` (${r.detail})` : ''}`);
