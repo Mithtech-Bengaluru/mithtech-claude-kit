@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "The bench database shell returns at most 1000 rows, so a ledger hash covers only part of it.",
+  "fix": "Lift the select limit before any full read, hash or comparison.",
+  "project": "frappe16",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-10T13:32:54.612Z"
+}
