@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "Full requirements setup on a live bench can rewrite the app list and fail on private packages.",
+  "fix": "Install server dependencies app by app and compare the app list afterwards.",
+  "project": "frappe16",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-10T09:03:28.288Z"
+}
