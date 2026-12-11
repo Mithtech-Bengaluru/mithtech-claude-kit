@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "stack-gotcha",
+  "lesson": "Frappe rolls back database writes made during a GET request, so a frappe.defaults write in a GET endpoint was silently lost.",
+  "fix": "Keep GET endpoints read-only. Return a flag, and do the write in a whitelisted POST method.",
+  "project": "framith_myhr",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-11T23:05:39.966Z"
+}
