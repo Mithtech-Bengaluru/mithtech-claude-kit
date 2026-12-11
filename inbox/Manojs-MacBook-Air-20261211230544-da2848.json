@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "stack-gotcha",
+  "lesson": "A Single setting left changed on the scratch site after screenshots failed the full test gate.",
+  "fix": "Pin every setting a test depends on in setUp, and reset scratch settings after demos.",
+  "project": "framith_myhr",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-11T23:05:44.215Z"
+}
