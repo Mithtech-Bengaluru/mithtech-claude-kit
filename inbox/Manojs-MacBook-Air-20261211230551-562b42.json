@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "other",
+  "cause": "kit-gap",
+  "lesson": "The browser extension was linked to two Chrome browsers, and the admin sign-in was in the browser not in use.",
+  "fix": "List the connected browsers and check each one's sign-in before asking the user to sign in again.",
+  "project": "mithtech-books",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-11T23:05:51.835Z"
+}
