@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "stack-gotcha",
+  "lesson": "wkhtmltopdf fades images inside table cells that have rgba() borders, and it cannot load woff2 fonts.",
+  "fix": "Use solid hex borders in print-format CSS. Load TTF fonts with @font-face and no format() hint.",
+  "project": "framith_myhr",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-11T23:05:35.759Z"
+}
