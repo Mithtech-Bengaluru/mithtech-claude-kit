@@ -1,0 +1,10 @@
+{
+  "type": "lesson",
+  "stack": "frappe",
+  "cause": "kit-gap",
+  "lesson": "Owner rule: anything waiting for approval must be obvious. A photo shown as a file path, or a Required now badge on a pending row, reads as broken.",
+  "fix": "Group waiting items apart with no badge or input. Show what was sent, photos as pictures, the date, and that nothing more is needed.",
+  "project": "rosemount",
+  "machine": "Manojs-MacBook-Air",
+  "created": "2026-12-12T02:15:58.854Z"
+}
